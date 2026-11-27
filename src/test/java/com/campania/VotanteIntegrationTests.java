@@ -25,7 +25,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 
 import java.io.ByteArrayInputStream;
@@ -68,7 +68,7 @@ class VotanteIntegrationTests {
 	@Autowired
 	private AuditoriaRepository auditoriaRepository;
 
-	@MockBean
+	@MockitoBean
 	private SmsService smsService;
 
 	private Long primerLiderId;
