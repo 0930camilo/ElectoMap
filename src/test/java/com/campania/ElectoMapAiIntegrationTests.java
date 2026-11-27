@@ -1,9 +1,6 @@
 package com.campania;
 
-import com.campania.ai.entity.ChatConversation;
 import com.campania.ai.repository.AiReportRepository;
-import com.campania.ai.repository.ChatConversationRepository;
-import com.campania.ai.repository.ChatMessageRepository;
 import com.campania.ai.service.AiDataService;
 import com.campania.entity.Cabecera;
 import com.campania.entity.EstadoCabecera;
@@ -26,10 +23,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -41,7 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "spring.ai.google.genai.api-key=electomap-ai-disabled")
 class ElectoMapAiIntegrationTests {
 
 	@Autowired
@@ -55,10 +49,6 @@ class ElectoMapAiIntegrationTests {
 	@Autowired
 	private VotanteRepository votanteRepository;
 	@Autowired
-	private ChatConversationRepository conversationRepository;
-	@Autowired
-	private ChatMessageRepository messageRepository;
-	@Autowired
 	private AiReportRepository reportRepository;
 	@Autowired
 	private AiDataService aiDataService;
@@ -67,8 +57,6 @@ class ElectoMapAiIntegrationTests {
 
 	@BeforeEach
 	void prepararDatos() {
-		messageRepository.deleteAll();
-		conversationRepository.deleteAll();
 		reportRepository.deleteAll();
 		votanteRepository.deleteAll();
 		liderRepository.deleteAll();
@@ -167,33 +155,8 @@ class ElectoMapAiIntegrationTests {
 	}
 
 	@Test
-	@WithMockUser(username = "ai-admin", roles = "ADMIN")
-	void elHistorialNoSePuedeConsultarDesdeOtraCuenta() throws Exception {
-		guardarUsuario("ai-other", Rol.ADMIN);
-		ChatConversation conversation = conversationRepository.save(
-				new ChatConversation(administrador.getId(), "Privada"));
-
-		mockMvc.perform(get("/api/ai/conversations/{id}", conversation.getId())
-						.with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
-								.user("ai-other").roles("ADMIN")))
-				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.success").value(false));
-	}
-
-	@Test
-	@WithMockUser(username = "ai-admin", roles = "ADMIN")
-	void chatSinApiKeyFallaConEstadoControladoSinLlamarAlProveedor() throws Exception {
-		mockMvc.perform(post("/api/ai/chat")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"question\":\"¿Cuántos votantes hay?\"}"))
-				.andExpect(status().isServiceUnavailable())
-				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.message").value(containsString("GEMINI_API_KEY")));
-	}
-
-	@Test
 	void rutasAiRequierenAutenticacion() throws Exception {
-		mockMvc.perform(get("/api/ai/conversations"))
+		mockMvc.perform(get("/api/ai/charts/municipio/Centro"))
 				.andExpect(status().isUnauthorized());
 	}
 
