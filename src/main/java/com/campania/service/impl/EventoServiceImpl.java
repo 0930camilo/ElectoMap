@@ -1,0 +1,176 @@
+package com.campania.service.impl;
+
+import com.campania.dto.evento.EventoRequest;
+import com.campania.dto.evento.EventoEnvioResponse;
+import com.campania.dto.evento.EventoResponse;
+import com.campania.entity.AccionAuditoria;
+import com.campania.entity.EstadoLider;
+import com.campania.entity.Evento;
+import com.campania.entity.Lider;
+import com.campania.entity.Rol;
+import com.campania.entity.Usuario;
+import com.campania.exception.BusinessRuleException;
+import com.campania.exception.EventoEmailException;
+import com.campania.exception.ResourceNotFoundException;
+import com.campania.repository.EventoRepository;
+import com.campania.repository.LiderRepository;
+import com.campania.repository.UsuarioRepository;
+import com.campania.service.AuditoriaService;
+import com.campania.service.EventoEmailService;
+import com.campania.service.EventoService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+@Transactional
+public class EventoServiceImpl implements EventoService {
+
+	private final EventoRepository eventoRepository;
+	private final LiderRepository liderRepository;
+	private final UsuarioRepository usuarioRepository;
+	private final AuditoriaService auditoriaService;
+	private final EventoEmailService eventoEmailService;
+
+	@Override
+	@Transactional(readOnly = true)
+	public Page<EventoResponse> listar(Pageable pageable) {
+		Usuario administrador = administradorAutenticado();
+		return eventoRepository.findAllByAdministrador_Id(administrador.getId(), pageable)
+				.map(this::aResponse);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public EventoResponse buscarPorId(Long id) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = eventoRepository.findByIdAndAdministrador_Id(id, administrador.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
+		return aResponse(evento);
+	}
+
+	@Override
+	public EventoResponse crear(EventoRequest request) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = new Evento();
+		aplicarCambios(evento, request);
+		evento.setAdministrador(administrador);
+
+		Evento guardado = eventoRepository.save(evento);
+		auditoriaService.registrar(AccionAuditoria.CREAR, "EVENTO", guardado.getId(),
+				"Se creó el evento " + guardado.getTitulo() + ".");
+		return aResponse(guardado);
+	}
+
+	@Override
+	public EventoResponse actualizar(Long id, EventoRequest request) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = eventoRepository.findByIdAndAdministrador_Id(id, administrador.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
+		aplicarCambios(evento, request);
+		Evento actualizado = eventoRepository.save(evento);
+		auditoriaService.registrar(AccionAuditoria.ACTUALIZAR, "EVENTO", actualizado.getId(),
+				"Se actualizó el evento " + actualizado.getTitulo() + ".");
+		return aResponse(actualizado);
+	}
+
+	@Override
+	public void eliminar(Long id) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = eventoRepository.findByIdAndAdministrador_Id(id, administrador.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
+		auditoriaService.registrar(AccionAuditoria.ELIMINAR, "EVENTO", evento.getId(),
+				"Se eliminó el evento " + evento.getTitulo() + ".");
+		eventoRepository.delete(evento);
+	}
+
+	@Override
+	public EventoEnvioResponse enviarALideres(Long eventoId, List<Long> liderIds) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = eventoRepository.findByIdAndAdministrador_Id(eventoId, administrador.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
+
+		Set<Long> idsUnicos = new HashSet<>(liderIds);
+		if (idsUnicos.size() != liderIds.size()) {
+			throw new BusinessRuleException("No repitas identificadores de líderes.");
+		}
+
+		List<Lider> seleccionados = liderRepository
+				.findAllByCabecera_Usuario_Username(administrador.getUsername()).stream()
+				.filter(lider -> idsUnicos.contains(lider.getId()))
+				.toList();
+		if (seleccionados.size() != idsUnicos.size()) {
+			throw new ResourceNotFoundException(
+					"Uno o más líderes seleccionados no pertenecen a tu organización.");
+		}
+		if (seleccionados.stream().anyMatch(lider -> lider.getEstado() != EstadoLider.ACTIVO)) {
+			throw new BusinessRuleException("Solo puedes enviar eventos a líderes activos.");
+		}
+		if (seleccionados.stream().anyMatch(lider -> lider.getEmail() == null || lider.getEmail().isBlank())) {
+			throw new BusinessRuleException(
+					"Todos los líderes seleccionados deben tener un correo registrado.");
+		}
+
+		List<Long> fallidos = new java.util.ArrayList<>();
+		for (Lider lider : seleccionados) {
+			try {
+				eventoEmailService.enviarInvitacion(lider, evento);
+			} catch (EventoEmailException exception) {
+				log.warn("Falló el envío de invitación evento={} lider={} tipoError={}",
+						eventoId, lider.getId(), exception.getCause().getClass().getSimpleName());
+				fallidos.add(lider.getId());
+			}
+		}
+
+		return new EventoEnvioResponse(eventoId, seleccionados.size(),
+				seleccionados.size() - fallidos.size(), List.copyOf(fallidos));
+	}
+
+	private void aplicarCambios(Evento evento, EventoRequest request) {
+		evento.setTitulo(request.titulo().trim());
+		evento.setTipo(request.tipo().trim());
+		evento.setDescripcion(request.descripcion());
+		evento.setFechaHora(request.fechaHora());
+		evento.setLugar(request.lugar().trim());
+	}
+
+	private Usuario administradorAutenticado() {
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication == null || authentication.getAuthorities().stream()
+				.noneMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))) {
+			throw new AccessDeniedException("Esta operación requiere permisos de administrador.");
+		}
+		Usuario usuario = usuarioRepository.findByUsername(authentication.getName())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el administrador autenticado."));
+		if (usuario.getRol() != Rol.ADMIN) {
+			throw new BusinessRuleException("El usuario autenticado no tiene rol de administrador.");
+		}
+		return usuario;
+	}
+
+	private EventoResponse aResponse(Evento evento) {
+		return new EventoResponse(
+				evento.getId(),
+				evento.getTitulo(),
+				evento.getTipo(),
+				evento.getDescripcion(),
+				evento.getFechaHora(),
+				evento.getLugar(),
+				evento.getAdministrador().getId(),
+				evento.getAdministrador().getUsername(),
+				evento.getFechaCreacion(),
+				evento.getFechaActualizacion());
+	}
+}

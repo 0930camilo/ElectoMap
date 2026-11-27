@@ -1,0 +1,189 @@
+[
+  {
+    "nombre": "principal",
+    "latitud": 9.2419464,
+    "longitud": -76.1301711,
+    "votosPorPartido": {
+      "consecervador": 3424,
+      "independiente": 193,
+      "liberal": 3077
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 51.1503,
+      "independiente": 2.8832,
+      "liberal": 45.9665
+    },
+    "partidoGanadorHistorico": "consecervador",
+    "color": "#1D4ED8"
+  },
+  {
+    "nombre": "bajo limon",
+    "latitud": 9.1863822,
+    "longitud": -76.123096,
+    "votosPorPartido": {
+      "consecervador": 293,
+      "independiente": 65,
+      "liberal": 463
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 35.6882,
+      "independiente": 7.9172,
+      "liberal": 56.3946
+    },
+    "partidoGanadorHistorico": "liberal",
+    "color": "#C8102E"
+  },
+  {
+    "nombre": "broqueles",
+    "latitud": 9.2172797,
+    "longitud": -76.1671602,
+    "votosPorPartido": {
+      "consecervador": 458,
+      "independiente": 14,
+      "liberal": 483
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 47.9581,
+      "independiente": 1.466,
+      "liberal": 50.5759
+    },
+    "partidoGanadorHistorico": "liberal",
+    "color": "#C8102E"
+  },
+  {
+    "nombre": "la union",
+    "latitud": 9.221805,
+    "longitud": -76.1504277,
+    "votosPorPartido": {
+      "consecervador": 408,
+      "independiente": 58,
+      "liberal": 624
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 37.4312,
+      "independiente": 5.3211,
+      "liberal": 57.2477
+    },
+    "partidoGanadorHistorico": "liberal",
+    "color": "#C8102E"
+  },
+  {
+    "nombre": "la rada",
+    "latitud": 9.2953511,
+    "longitud": -76.110087,
+    "votosPorPartido": {
+      "consecervador": 303,
+      "independiente": 14,
+      "liberal": 322
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 47.4178,
+      "independiente": 2.1909,
+      "liberal": 50.3912
+    },
+    "partidoGanadorHistorico": "liberal",
+    "color": "#C8102E"
+  },
+  {
+    "nombre": "las mujeres",
+    "latitud": 9.1003342,
+    "longitud": -76.1369955,
+    "votosPorPartido": {
+      "consecervador": 506,
+      "independiente": 30,
+      "liberal": 516
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 48.0989,
+      "independiente": 2.8517,
+      "liberal": 49.0494
+    },
+    "partidoGanadorHistorico": "liberal",
+    "color": "#C8102E"
+  },
+  {
+    "nombre": "perpetuo socorro",
+    "latitud": 9.1844026,
+    "longitud": -76.0695106,
+    "votosPorPartido": {
+      "consecervador": 401,
+      "independiente": 10,
+      "liberal": 407
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 49.022,
+      "independiente": 1.2225,
+      "liberal": 49.7555
+    },
+    "partidoGanadorHistorico": "liberal",
+    "color": "#C8102E"
+  },
+  {
+    "nombre": "rio cedro",
+    "latitud": 9.1517223,
+    "longitud": -76.1758381,
+    "votosPorPartido": {
+      "consecervador": 654,
+      "independiente": 65,
+      "liberal": 465
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 55.2365,
+      "independiente": 5.4899,
+      "liberal": 39.2736
+    },
+    "partidoGanadorHistorico": "consecervador",
+    "color": "#1D4ED8"
+  },
+  {
+    "nombre": "santander",
+    "latitud": 9.1875794,
+    "longitud": -76.1733763,
+    "votosPorPartido": {
+      "consecervador": 720,
+      "independiente": 30,
+      "liberal": 470
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 59.0164,
+      "independiente": 2.459,
+      "liberal": 38.5246
+    },
+    "partidoGanadorHistorico": "consecervador",
+    "color": "#1D4ED8"
+  },
+  {
+    "nombre": "bella cohita",
+    "latitud": 9.2496716,
+    "longitud": -76.082172,
+    "votosPorPartido": {
+      "consecervador": 744,
+      "independiente": 40,
+      "liberal": 660
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 51.5235,
+      "independiente": 2.7701,
+      "liberal": 45.7064
+    },
+    "partidoGanadorHistorico": "consecervador",
+    "color": "#1D4ED8"
+  },
+  {
+    "nombre": "naranjal",
+    "latitud": 9.1941011,
+    "longitud": -76.1031119,
+    "votosPorPartido": {
+      "consecervador": 269,
+      "independiente": 20,
+      "liberal": 247
+    },
+    "porcentajeVotosValidos": {
+      "consecervador": 50.1866,
+      "independiente": 3.7313,
+      "liberal": 46.0821
+    },
+    "partidoGanadorHistorico": "consecervador",
+    "color": "#1D4ED8"
+  }
+]

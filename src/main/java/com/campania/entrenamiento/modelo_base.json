@@ -1,0 +1,216 @@
+{
+  "nombre_modelo": "linea_base_persistencia_historica",
+  "version": 1,
+  "entrenado_en_utc": "2026-11-20T05:52:16.588825+00:00",
+  "archivo_fuente": "dataset.xlsx",
+  "sha256_fuente": "f19c5b214bca974e73e6f38d0c95aab304f734805e1ef45a5d74eb4914c82e09",
+  "elecciones_historicas_detectadas": 1,
+  "cabeceras_entrenadas": 11,
+  "metodo": "Para la siguiente eleccion, reutiliza por cabecera los porcentajes de votos validos observados en la unica eleccion disponible.",
+  "advertencias": [
+    "Es una linea base de persistencia, no un modelo predictivo validado.",
+    "El archivo solo contiene una eleccion; no permite aprender tendencias temporales ni medir el error en elecciones futuras.",
+    "Las coordenadas se normalizaron para el mapa, no se usan como variables predictivas y sus etiquetas originales estaban intercambiadas.",
+    "Los porcentajes no son probabilidades de victoria."
+  ],
+  "predicciones_base": [
+    {
+      "cabecera": "principal",
+      "votos_validos_historicos": 6694,
+      "votos_por_partido": {
+        "consecervador": 3424,
+        "independiente": 193,
+        "liberal": 3077
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 51.1503,
+        "independiente": 2.8832,
+        "liberal": 45.9665
+      },
+      "latitud": 9.2419464,
+      "longitud": -76.1301711,
+      "ganador_base": "consecervador",
+      "color": "#1D4ED8"
+    },
+    {
+      "cabecera": "bajo limon",
+      "votos_validos_historicos": 821,
+      "votos_por_partido": {
+        "consecervador": 293,
+        "independiente": 65,
+        "liberal": 463
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 35.6882,
+        "independiente": 7.9172,
+        "liberal": 56.3946
+      },
+      "latitud": 9.192418077373043,
+      "longitud": -76.13235021712426,
+      "ganador_base": "liberal",
+      "color": "#C8102E"
+    },
+    {
+      "cabecera": "broqueles",
+      "votos_validos_historicos": 955,
+      "votos_por_partido": {
+        "consecervador": 458,
+        "independiente": 14,
+        "liberal": 483
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 47.9581,
+        "independiente": 1.466,
+        "liberal": 50.5759
+      },
+      "latitud": 9.2172797,
+      "longitud": -76.1671602,
+      "ganador_base": "liberal",
+      "color": "#C8102E"
+    },
+    {
+      "cabecera": "la union",
+      "votos_validos_historicos": 1090,
+      "votos_por_partido": {
+        "consecervador": 408,
+        "independiente": 58,
+        "liberal": 624
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 37.4312,
+        "independiente": 5.3211,
+        "liberal": 57.2477
+      },
+      "latitud": 9.221805,
+      "longitud": -76.1504277,
+      "ganador_base": "liberal",
+      "color": "#C8102E"
+    },
+    {
+      "cabecera": "la rada",
+      "votos_validos_historicos": 639,
+      "votos_por_partido": {
+        "consecervador": 303,
+        "independiente": 14,
+        "liberal": 322
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 47.4178,
+        "independiente": 2.1909,
+        "liberal": 50.3912
+      },
+      "latitud": 9.2953511,
+      "longitud": -76.110087,
+      "ganador_base": "liberal",
+      "color": "#C8102E"
+    },
+    {
+      "cabecera": "las mujeres",
+      "votos_validos_historicos": 1052,
+      "votos_por_partido": {
+        "consecervador": 506,
+        "independiente": 30,
+        "liberal": 516
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 48.0989,
+        "independiente": 2.8517,
+        "liberal": 49.0494
+      },
+      "latitud": 9.1003342,
+      "longitud": -76.1369955,
+      "ganador_base": "liberal",
+      "color": "#C8102E"
+    },
+    {
+      "cabecera": "perpetuo socorro",
+      "votos_validos_historicos": 818,
+      "votos_por_partido": {
+        "consecervador": 401,
+        "independiente": 10,
+        "liberal": 407
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 49.022,
+        "independiente": 1.2225,
+        "liberal": 49.7555
+      },
+      "latitud": 9.1844026,
+      "longitud": -76.0695106,
+      "ganador_base": "liberal",
+      "color": "#C8102E"
+    },
+    {
+      "cabecera": "rio cedro",
+      "votos_validos_historicos": 1184,
+      "votos_por_partido": {
+        "consecervador": 654,
+        "independiente": 65,
+        "liberal": 465
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 55.2365,
+        "independiente": 5.4899,
+        "liberal": 39.2736
+      },
+      "latitud": 9.1517223,
+      "longitud": -76.1758381,
+      "ganador_base": "consecervador",
+      "color": "#1D4ED8"
+    },
+    {
+      "cabecera": "santander",
+      "votos_validos_historicos": 1220,
+      "votos_por_partido": {
+        "consecervador": 720,
+        "independiente": 30,
+        "liberal": 470
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 59.0164,
+        "independiente": 2.459,
+        "liberal": 38.5246
+      },
+      "latitud": 9.1875794,
+      "longitud": -76.1733763,
+      "ganador_base": "consecervador",
+      "color": "#1D4ED8"
+    },
+    {
+      "cabecera": "bella cohita",
+      "votos_validos_historicos": 1444,
+      "votos_por_partido": {
+        "consecervador": 744,
+        "independiente": 40,
+        "liberal": 660
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 51.5235,
+        "independiente": 2.7701,
+        "liberal": 45.7064
+      },
+      "latitud": 9.2496716,
+      "longitud": -76.082172,
+      "ganador_base": "consecervador",
+      "color": "#1D4ED8"
+    },
+    {
+      "cabecera": "naranjal",
+      "votos_validos_historicos": 536,
+      "votos_por_partido": {
+        "consecervador": 269,
+        "independiente": 20,
+        "liberal": 247
+      },
+      "porcentaje_votos_validos": {
+        "consecervador": 50.1866,
+        "independiente": 3.7313,
+        "liberal": 46.0821
+      },
+      "latitud": 9.1941011,
+      "longitud": -76.1031119,
+      "ganador_base": "consecervador",
+      "color": "#1D4ED8"
+    }
+  ]
+}

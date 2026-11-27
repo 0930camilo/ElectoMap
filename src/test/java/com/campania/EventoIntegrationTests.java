@@ -1,0 +1,347 @@
+package com.campania;
+
+import com.campania.entity.AccionAuditoria;
+import com.campania.entity.Cabecera;
+import com.campania.entity.EstadoCabecera;
+import com.campania.entity.EstadoLider;
+import com.campania.entity.EstadoUsuario;
+import com.campania.entity.Lider;
+import com.campania.entity.Rol;
+import com.campania.entity.Usuario;
+import com.campania.repository.AuditoriaRepository;
+import com.campania.repository.CabeceraRepository;
+import com.campania.repository.ConfiguracionCorreoAdministradorRepository;
+import com.campania.repository.EventoRepository;
+import com.campania.repository.LiderRepository;
+import com.campania.repository.UsuarioRepository;
+import com.campania.service.EventoEmailService;
+import com.campania.exception.EventoEmailException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.boot.test.mock.mockito.MockBean;
+
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class EventoIntegrationTests {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Autowired
+	private EventoRepository eventoRepository;
+
+	@Autowired
+	private ConfiguracionCorreoAdministradorRepository configuracionCorreoRepository;
+
+	@Autowired
+	private UsuarioRepository usuarioRepository;
+
+	@Autowired
+	private CabeceraRepository cabeceraRepository;
+
+	@Autowired
+	private LiderRepository liderRepository;
+
+	@Autowired
+	private AuditoriaRepository auditoriaRepository;
+
+	@MockBean
+	private EventoEmailService eventoEmailService;
+
+	private Long cabeceraId;
+	private Long administradorId;
+
+	@BeforeEach
+	void prepararAdministrador() {
+		eventoRepository.deleteAll();
+		configuracionCorreoRepository.deleteAll();
+		liderRepository.deleteAll();
+		cabeceraRepository.deleteAll();
+		auditoriaRepository.deleteAll();
+		usuarioRepository.findByUsername("event-admin-test").ifPresent(usuarioRepository::delete);
+		usuarioRepository.findByUsername("lider-uno").ifPresent(usuarioRepository::delete);
+		usuarioRepository.findByUsername("lider-dos").ifPresent(usuarioRepository::delete);
+		usuarioRepository.findByUsername("lider-sin-correo").ifPresent(usuarioRepository::delete);
+
+		Usuario administrador = new Usuario();
+		administrador.setNombres("Admin");
+		administrador.setApellidos("Eventos");
+		administrador.setUsername("event-admin-test");
+		administrador.setPasswordHash("not-used-in-this-test");
+		administrador.setRol(Rol.ADMIN);
+		administrador.setEstado(EstadoUsuario.ACTIVO);
+		administrador.setEmail("aspirante@example.com");
+		administrador = usuarioRepository.save(administrador);
+		administradorId = administrador.getId();
+
+		Cabecera cabecera = new Cabecera();
+		cabecera.setNombre("Centro");
+		cabecera.setEstado(EstadoCabecera.ACTIVA);
+		cabecera.setUsuario(administrador);
+		cabeceraId = cabeceraRepository.save(cabecera).getId();
+		org.mockito.Mockito.reset(eventoEmailService);
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void administradorCreaYConsultaEvento() throws Exception {
+		mockMvc.perform(post("/api/eventos")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "titulo":"Reunión comunitaria",
+								  "tipo":"REUNION",
+								  "descripcion":"Encuentro con la comunidad",
+								  "fechaHora":"2026-12-01T18:30:00",
+								  "lugar":"Casa comunal"
+								}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.titulo").value("Reunión comunitaria"))
+				.andExpect(jsonPath("$.data.tipo").value("REUNION"))
+				.andExpect(jsonPath("$.data.fechaHora").value("2026-12-01T18:30:00"))
+				.andExpect(jsonPath("$.data.administradorUsername").value("event-admin-test"));
+
+		mockMvc.perform(get("/api/eventos?page=0&size=10"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.totalElements").value(1))
+				.andExpect(jsonPath("$.data.content[0].lugar").value("Casa comunal"));
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void administradorActualizaYEliminaSuEvento() throws Exception {
+		Long eventoId = crearEvento();
+		String eventoActualizado = """
+				{
+				  "titulo":"Asamblea actualizada",
+				  "tipo":"ASAMBLEA",
+				  "descripcion":"Nueva descripción",
+				  "fechaHora":"2026-12-03T19:00:00",
+				  "lugar":"Parque central"
+				}
+				""";
+
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.put("/api/eventos/{id}", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(eventoActualizado))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.titulo").value("Asamblea actualizada"))
+				.andExpect(jsonPath("$.data.tipo").value("ASAMBLEA"))
+				.andExpect(jsonPath("$.data.lugar").value("Parque central"));
+
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.delete("/api/eventos/{id}", eventoId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true));
+
+		mockMvc.perform(get("/api/eventos/{id}", eventoId))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "LIDER")
+	void liderNoPuedeCrearEventos() throws Exception {
+		mockMvc.perform(post("/api/eventos")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "titulo":"Reunión comunitaria",
+								  "tipo":"REUNION",
+								  "fechaHora":"2026-12-01T18:30:00",
+								  "lugar":"Casa comunal"
+								}
+								"""))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.success").value(false));
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void crearEventoValidaCamposObligatorios() throws Exception {
+		mockMvc.perform(post("/api/eventos")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"titulo":" ","tipo":"REUNION","fechaHora":"2026-12-01T18:30:00","lugar":"Casa comunal"}
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false));
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void administradorEnviaEventoAUnoOMultiplesLideresSeleccionados() throws Exception {
+		Long liderUno = crearLider("lider-uno", "uno@example.com");
+		Long liderDos = crearLider("lider-dos", "dos@example.com");
+		Long eventoId = crearEvento();
+		configurarCorreo();
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderUno + "," + liderDos + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.solicitados").value(2))
+				.andExpect(jsonPath("$.data.enviados").value(2))
+				.andExpect(jsonPath("$.data.lideresFallidos").isEmpty());
+
+		verify(eventoEmailService, org.mockito.Mockito.times(2))
+				.enviarInvitacion(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void informaLideresConFalloDeEnvioSinOcultarEnviosExitosos() throws Exception {
+		Long liderUno = crearLider("lider-uno", "uno@example.com");
+		Long liderDos = crearLider("lider-dos", "dos@example.com");
+		Long eventoId = crearEvento();
+		configurarCorreo();
+		doThrow(new EventoEmailException(new IllegalStateException("SMTP no disponible")))
+				.when(eventoEmailService).enviarInvitacion(
+						org.mockito.ArgumentMatchers.argThat(lider -> lider.getId().equals(liderUno)),
+						org.mockito.ArgumentMatchers.any());
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderUno + "," + liderDos + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.solicitados").value(2))
+				.andExpect(jsonPath("$.data.enviados").value(1))
+				.andExpect(jsonPath("$.data.lideresFallidos[0]").value(liderUno));
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void noPermiteEnviarEventoASinCorreoNiLiderAjeno() throws Exception {
+		Long liderSinCorreo = crearLider("lider-sin-correo", null);
+		Long eventoId = crearEvento();
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderSinCorreo + "]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false));
+
+		org.mockito.Mockito.verifyNoInteractions(eventoEmailService);
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void adminPuedeConsultarConfiguracionDeCorreoSinExponerLaClave() throws Exception {
+		configurarCorreo();
+
+		mockMvc.perform(get("/api/correo/configuracion"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.configurado").value(true))
+				.andExpect(jsonPath("$.data.correoOrigen").value("aspirante@example.com"))
+				.andExpect(jsonPath("$.data.claveAplicacion").doesNotExist());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void administradorPuedeActualizarLaClaveDeAplicacionSinExponerla() throws Exception {
+		configurarCorreo();
+
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.put("/api/correo/configuracion/clave-aplicacion")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"claveAplicacion\":\"nueva clave\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.configurado").value(true))
+				.andExpect(jsonPath("$.data.claveAplicacion").doesNotExist());
+
+		org.junit.jupiter.api.Assertions.assertEquals("nuevaclave",
+				configuracionCorreoRepository.findAll().get(0).getClaveAplicacion());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void configuracionDeCorreoUsaCorreoDelPerfilYValoresPredeterminadosDeGmail() throws Exception {
+		mockMvc.perform(get("/api/correo/configuracion"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.configurado").value(false))
+				.andExpect(jsonPath("$.data.correoOrigen").value("aspirante@example.com"))
+				.andExpect(jsonPath("$.data.smtpHost").value("smtp.gmail.com"))
+				.andExpect(jsonPath("$.data.smtpPuerto").value(587))
+				.andExpect(jsonPath("$.data.smtpUsuario").value("aspirante@example.com"))
+				.andExpect(jsonPath("$.data.startTls").value(true))
+				.andExpect(jsonPath("$.data.ssl").value(false));
+	}
+
+	private Long crearEvento() throws Exception {
+		mockMvc.perform(post("/api/eventos")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "titulo":"Reunión comunitaria",
+								  "tipo":"REUNION",
+								  "descripcion":"Encuentro con la comunidad",
+								  "fechaHora":"2026-12-01T18:30:00",
+								  "lugar":"Casa comunal"
+								}
+								"""))
+				.andExpect(status().isCreated());
+		return eventoRepository.findAll().get(0).getId();
+	}
+
+	private void configurarCorreo() throws Exception {
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.put("/api/correo/configuracion")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "claveAplicacion":"clave de prueba"
+								}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.correoOrigen").value("aspirante@example.com"))
+				.andExpect(jsonPath("$.data.smtpHost").value("smtp.gmail.com"))
+				.andExpect(jsonPath("$.data.smtpPuerto").value(587))
+				.andExpect(jsonPath("$.data.smtpUsuario").value("aspirante@example.com"))
+				.andExpect(jsonPath("$.data.claveAplicacion").doesNotExist());
+		org.junit.jupiter.api.Assertions.assertEquals("clavedeprueba",
+				configuracionCorreoRepository.findAll().get(0).getClaveAplicacion());
+		org.junit.jupiter.api.Assertions.assertEquals("aspirante@example.com",
+				usuarioRepository.findByUsername("event-admin-test").orElseThrow().getEmail());
+	}
+
+	private Long crearLider(String username, String email) {
+		Usuario usuarioLider = new Usuario();
+		usuarioLider.setNombres(username);
+		usuarioLider.setApellidos("Prueba");
+		usuarioLider.setUsername(username);
+		usuarioLider.setPasswordHash("not-used-in-this-test");
+		usuarioLider.setRol(Rol.LIDER);
+		usuarioLider.setEstado(EstadoUsuario.ACTIVO);
+		usuarioLider.setEmail(email);
+		usuarioLider = usuarioRepository.save(usuarioLider);
+
+		Lider lider = new Lider();
+		lider.setUsuario(usuarioLider);
+		lider.setCabecera(cabeceraRepository.findById(cabeceraId).orElseThrow());
+		lider.setAdministradorId(administradorId);
+		lider.setNombres(username);
+		lider.setApellidos("Prueba");
+		lider.setDocumento(username + "-doc");
+		lider.setEmail(email);
+		lider.setEstado(EstadoLider.ACTIVO);
+		return liderRepository.save(lider).getId();
+	}
+}
