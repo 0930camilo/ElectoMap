@@ -72,4 +72,13 @@ public class EventoController {
 		String mensaje = "Resultado del envío de invitaciones del evento.";
 		return ResponseEntity.ok(ApiResponse.success(mensaje, resultado));
 	}
+
+	@PostMapping("/{id}/enviar-sms")
+	public ResponseEntity<ApiResponse<EventoEnvioResponse>> enviarPorSmsALideres(
+			@PathVariable Long id,
+			@Valid @RequestBody EventoEnvioRequest request
+	) {
+		EventoEnvioResponse resultado = eventoService.enviarPorSmsALideres(id, request.liderIds());
+		return ResponseEntity.ok(ApiResponse.success("Resultado del envío por SMS del evento.", resultado));
+	}
 }

@@ -21,4 +21,6 @@ public interface EventoService {
 	void eliminar(Long id);
 
 	EventoEnvioResponse enviarALideres(Long eventoId, List<Long> liderIds);
+
+	EventoEnvioResponse enviarPorSmsALideres(Long eventoId, List<Long> liderIds);
 }

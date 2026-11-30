@@ -15,6 +15,7 @@ import com.campania.repository.EventoRepository;
 import com.campania.repository.LiderRepository;
 import com.campania.repository.UsuarioRepository;
 import com.campania.service.EventoEmailService;
+import com.campania.service.SmsService;
 import com.campania.exception.EventoEmailException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,9 @@ class EventoIntegrationTests {
 
 	@MockitoBean
 	private EventoEmailService eventoEmailService;
+
+	@MockitoBean
+	private SmsService smsService;
 
 	private Long cabeceraId;
 	private Long administradorId;
@@ -229,6 +233,83 @@ class EventoIntegrationTests {
 
 	@Test
 	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void administradorEnviaEventoPorSmsAUnoOMultiplesLideres() throws Exception {
+		Long liderUno = crearLider("lider-sms-uno", "uno@example.com");
+		Long liderDos = crearLider("lider-sms-dos", "dos@example.com");
+		asignarTelefono(liderUno, "3137876062");
+		asignarTelefono(liderDos, "+573001234567");
+		Long eventoId = crearEvento();
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar-sms", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderUno + "," + liderDos + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.solicitados").value(2))
+				.andExpect(jsonPath("$.data.enviados").value(2))
+				.andExpect(jsonPath("$.data.lideresFallidos").isEmpty());
+
+		org.mockito.ArgumentCaptor<String> telefonoCaptor =
+				org.mockito.ArgumentCaptor.forClass(String.class);
+		org.mockito.ArgumentCaptor<String> mensajeCaptor =
+				org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(smsService, org.mockito.Mockito.times(2))
+				.enviarMensaje(telefonoCaptor.capture(), mensajeCaptor.capture());
+		org.junit.jupiter.api.Assertions.assertEquals(
+				java.util.List.of("+573137876062", "+573001234567"), telefonoCaptor.getAllValues());
+		org.junit.jupiter.api.Assertions.assertTrue(mensajeCaptor.getAllValues().get(0)
+				.contains("Reunión comunitaria"));
+		org.mockito.Mockito.verifyNoInteractions(eventoEmailService);
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void smsDeEventoInformaLiderSinTelefonoYContinuaConLosDemas() throws Exception {
+		Long liderConTelefono = crearLider("lider-sms-con-telefono", "uno@example.com");
+		Long liderSinTelefono = crearLider("lider-sms-sin-telefono", "dos@example.com");
+		asignarTelefono(liderConTelefono, "3137876062");
+		Long eventoId = crearEvento();
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar-sms", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderConTelefono + "," + liderSinTelefono + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.solicitados").value(2))
+				.andExpect(jsonPath("$.data.enviados").value(1))
+				.andExpect(jsonPath("$.data.lideresFallidos[0]").value(liderSinTelefono));
+
+		verify(smsService).enviarMensaje(org.mockito.ArgumentMatchers.eq("+573137876062"),
+				org.mockito.ArgumentMatchers.anyString());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void informaFalloDelGatewaySmsYSigueConLosDemasLideres() throws Exception {
+		Long liderFallido = crearLider("lider-sms-fallido", "uno@example.com");
+		Long liderExitoso = crearLider("lider-sms-exitoso", "dos@example.com");
+		asignarTelefono(liderFallido, "3137876062");
+		asignarTelefono(liderExitoso, "3001234567");
+		Long eventoId = crearEvento();
+		org.mockito.Mockito.doThrow(new IllegalStateException("Gateway no disponible"))
+				.when(smsService).enviarMensaje(
+						org.mockito.ArgumentMatchers.eq("+573137876062"),
+						org.mockito.ArgumentMatchers.anyString());
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar-sms", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderFallido + "," + liderExitoso + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.solicitados").value(2))
+				.andExpect(jsonPath("$.data.enviados").value(1))
+				.andExpect(jsonPath("$.data.lideresFallidos[0]").value(liderFallido));
+
+		verify(smsService, org.mockito.Mockito.times(2))
+				.enviarMensaje(org.mockito.ArgumentMatchers.anyString(),
+						org.mockito.ArgumentMatchers.anyString());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
 	void noPermiteEnviarEventoASinCorreoNiLiderAjeno() throws Exception {
 		Long liderSinCorreo = crearLider("lider-sin-correo", null);
 		Long eventoId = crearEvento();
@@ -343,5 +424,11 @@ class EventoIntegrationTests {
 		lider.setEmail(email);
 		lider.setEstado(EstadoLider.ACTIVO);
 		return liderRepository.save(lider).getId();
+	}
+
+	private void asignarTelefono(Long liderId, String telefono) {
+		Lider lider = liderRepository.findById(liderId).orElseThrow();
+		lider.setTelefono(telefono);
+		liderRepository.save(lider);
 	}
 }

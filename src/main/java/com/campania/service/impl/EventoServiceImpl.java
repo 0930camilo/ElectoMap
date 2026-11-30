@@ -18,6 +18,7 @@ import com.campania.repository.UsuarioRepository;
 import com.campania.service.AuditoriaService;
 import com.campania.service.EventoEmailService;
 import com.campania.service.EventoService;
+import com.campania.service.SmsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -43,6 +44,7 @@ public class EventoServiceImpl implements EventoService {
 	private final UsuarioRepository usuarioRepository;
 	private final AuditoriaService auditoriaService;
 	private final EventoEmailService eventoEmailService;
+	private final SmsService smsService;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -102,22 +104,7 @@ public class EventoServiceImpl implements EventoService {
 		Evento evento = eventoRepository.findByIdAndAdministrador_Id(eventoId, administrador.getId())
 				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
 
-		Set<Long> idsUnicos = new HashSet<>(liderIds);
-		if (idsUnicos.size() != liderIds.size()) {
-			throw new BusinessRuleException("No repitas identificadores de líderes.");
-		}
-
-		List<Lider> seleccionados = liderRepository
-				.findAllByCabecera_Usuario_Username(administrador.getUsername()).stream()
-				.filter(lider -> idsUnicos.contains(lider.getId()))
-				.toList();
-		if (seleccionados.size() != idsUnicos.size()) {
-			throw new ResourceNotFoundException(
-					"Uno o más líderes seleccionados no pertenecen a tu organización.");
-		}
-		if (seleccionados.stream().anyMatch(lider -> lider.getEstado() != EstadoLider.ACTIVO)) {
-			throw new BusinessRuleException("Solo puedes enviar eventos a líderes activos.");
-		}
+		List<Lider> seleccionados = seleccionarLideres(administrador, liderIds);
 		if (seleccionados.stream().anyMatch(lider -> lider.getEmail() == null || lider.getEmail().isBlank())) {
 			throw new BusinessRuleException(
 					"Todos los líderes seleccionados deben tener un correo registrado.");
@@ -136,6 +123,82 @@ public class EventoServiceImpl implements EventoService {
 
 		return new EventoEnvioResponse(eventoId, seleccionados.size(),
 				seleccionados.size() - fallidos.size(), List.copyOf(fallidos));
+	}
+
+	@Override
+	public EventoEnvioResponse enviarPorSmsALideres(Long eventoId, List<Long> liderIds) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = eventoRepository.findByIdAndAdministrador_Id(eventoId, administrador.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
+		List<Lider> seleccionados = seleccionarLideres(administrador, liderIds);
+		List<Long> fallidos = new java.util.ArrayList<>();
+
+		for (Lider lider : seleccionados) {
+			String telefono = normalizarTelefono(lider.getTelefono());
+			if (telefono == null || !telefono.matches("\\+[1-9]\\d{7,14}")) {
+				log.warn("No se envió SMS de evento={} al lider={}: teléfono faltante o inválido.",
+						eventoId, lider.getId());
+				fallidos.add(lider.getId());
+				continue;
+			}
+			try {
+				smsService.enviarMensaje(telefono, construirMensajeSms(evento));
+			} catch (RuntimeException exception) {
+				log.warn("Falló el envío SMS de evento={} lider={} tipoError={}",
+						eventoId, lider.getId(), exception.getClass().getSimpleName());
+				fallidos.add(lider.getId());
+			}
+		}
+
+		return new EventoEnvioResponse(eventoId, seleccionados.size(),
+				seleccionados.size() - fallidos.size(), List.copyOf(fallidos));
+	}
+
+	private List<Lider> seleccionarLideres(Usuario administrador, List<Long> liderIds) {
+		Set<Long> idsUnicos = new HashSet<>(liderIds);
+		if (idsUnicos.size() != liderIds.size()) {
+			throw new BusinessRuleException("No repitas identificadores de líderes.");
+		}
+
+		List<Lider> seleccionados = liderRepository
+				.findAllByCabecera_Usuario_Username(administrador.getUsername()).stream()
+				.filter(lider -> idsUnicos.contains(lider.getId()))
+				.toList();
+		if (seleccionados.size() != idsUnicos.size()) {
+			throw new ResourceNotFoundException(
+					"Uno o más líderes seleccionados no pertenecen a tu organización.");
+		}
+		if (seleccionados.stream().anyMatch(lider -> lider.getEstado() != EstadoLider.ACTIVO)) {
+			throw new BusinessRuleException("Solo puedes enviar eventos a líderes activos.");
+		}
+		return seleccionados;
+	}
+
+	private String construirMensajeSms(Evento evento) {
+		StringBuilder mensaje = new StringBuilder("ElectoMap - Evento: ")
+				.append(evento.getTitulo())
+				.append(". Fecha: ").append(evento.getFechaHora().format(
+						java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
+				.append(". Lugar: ").append(evento.getLugar());
+		if (evento.getDescripcion() != null && !evento.getDescripcion().isBlank()) {
+			mensaje.append(". ").append(evento.getDescripcion());
+		}
+		return mensaje.toString();
+	}
+
+	private String normalizarTelefono(String telefono) {
+		if (telefono == null || telefono.isBlank()) {
+			return null;
+		}
+		String compacto = telefono.trim().replaceAll("[\\s().-]", "");
+		String digitos = compacto.replaceAll("\\D", "");
+		if (digitos.matches("3\\d{9}")) {
+			return "+57" + digitos;
+		}
+		if (digitos.matches("57\\d{10}")) {
+			return "+" + digitos;
+		}
+		return compacto.startsWith("+") ? compacto : "+" + compacto;
 	}
 
 	private void aplicarCambios(Evento evento, EventoRequest request) {
