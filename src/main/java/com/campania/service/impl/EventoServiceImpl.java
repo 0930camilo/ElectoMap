@@ -142,7 +142,7 @@ public class EventoServiceImpl implements EventoService {
 				continue;
 			}
 			try {
-				smsService.enviarMensaje(telefono, construirMensajeSms(evento));
+				smsService.enviarMensaje(telefono, construirMensajeSms(lider, evento));
 				log.info("El gateway aceptó el SMS de evento={} para lider={}", eventoId, lider.getId());
 			} catch (RuntimeException exception) {
 				log.warn("Falló el envío SMS de evento={} lider={} tipoError={}",
@@ -175,16 +175,20 @@ public class EventoServiceImpl implements EventoService {
 		return seleccionados;
 	}
 
-	private String construirMensajeSms(Evento evento) {
-		StringBuilder mensaje = new StringBuilder("ElectoMap - Evento: ")
-				.append(evento.getTitulo())
-				.append(". Fecha: ").append(evento.getFechaHora().format(
+	private String construirMensajeSms(Lider lider, Evento evento) {
+		Usuario remitente = evento.getAdministrador();
+		StringBuilder mensaje = new StringBuilder("Hola ")
+				.append(lider.getNombres()).append(" ").append(lider.getApellidos())
+				.append(", te invitamos al evento. Fecha: ")
+				.append(evento.getFechaHora().format(
 						java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
 				.append(". Lugar: ").append(evento.getLugar());
 		if (evento.getDescripcion() != null && !evento.getDescripcion().isBlank()) {
 			mensaje.append(". ").append(evento.getDescripcion());
 		}
-		return mensaje.toString();
+		return mensaje.append(". Att. ")
+				.append(remitente.getNombres()).append(" ").append(remitente.getApellidos())
+				.toString();
 	}
 
 	private String normalizarTelefono(String telefono) {

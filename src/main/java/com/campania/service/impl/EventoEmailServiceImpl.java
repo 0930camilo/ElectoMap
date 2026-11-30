@@ -75,9 +75,9 @@ public class EventoEmailServiceImpl implements EventoEmailService {
 		if (evento.getDescripcion() != null && !evento.getDescripcion().isBlank()) {
 			mensaje.append("Descripción: ").append(evento.getDescripcion()).append('\n');
 		}
-		return mensaje.append("\nSaludos,\n")
+		return mensaje.append("\n\nAtt. ")
 				.append(evento.getAdministrador().getNombres())
 				.append(" ").append(evento.getAdministrador().getApellidos())
-				.append("\nElectoMap").toString();
+				.toString();
 	}
 }

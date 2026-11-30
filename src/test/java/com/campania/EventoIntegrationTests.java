@@ -259,8 +259,14 @@ class EventoIntegrationTests {
 				.enviarMensaje(telefonoCaptor.capture(), mensajeCaptor.capture());
 		org.junit.jupiter.api.Assertions.assertEquals(
 				java.util.List.of("+573137876062", "+573001234567"), telefonoCaptor.getAllValues());
-		org.junit.jupiter.api.Assertions.assertTrue(mensajeCaptor.getAllValues().get(0)
+		org.junit.jupiter.api.Assertions.assertEquals(
+				"Hola lider-sms-uno Prueba, te invitamos al evento. Fecha: 01/12/2026 18:30. "
+						+ "Lugar: Casa comunal. Encuentro con la comunidad. Att. Admin Eventos",
+				mensajeCaptor.getAllValues().get(0));
+		org.junit.jupiter.api.Assertions.assertFalse(mensajeCaptor.getAllValues().get(0)
 				.contains("Reunión comunitaria"));
+		org.junit.jupiter.api.Assertions.assertFalse(mensajeCaptor.getAllValues().get(0)
+				.contains("ElectoMap"));
 		org.mockito.Mockito.verifyNoInteractions(eventoEmailService);
 	}
 
