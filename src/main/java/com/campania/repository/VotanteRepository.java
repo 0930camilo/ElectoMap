@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface VotanteRepository extends JpaRepository<Votante, Long>, JpaSpecificationExecutor<Votante> {
 
@@ -30,6 +31,16 @@ public interface VotanteRepository extends JpaRepository<Votante, Long>, JpaSpec
 			String numeroDocumento, Long administradorId);
 
 	Optional<Votante> findByIdAndAdministradorIdAndFechaEliminacionIsNull(Long id, Long administradorId);
+
+	@Query("""
+			select v from Votante v
+			where v.lider.id in :liderIds
+			  and v.administradorId = :administradorId
+			  and v.fechaEliminacion is null
+			""")
+	List<Votante> buscarVigentesDeLideres(
+			@Param("liderIds") Collection<Long> liderIds,
+			@Param("administradorId") Long administradorId);
 
 	@Query("""
 			select count(v) from Votante v

@@ -5,15 +5,19 @@ import com.campania.entity.Cabecera;
 import com.campania.entity.EstadoCabecera;
 import com.campania.entity.EstadoLider;
 import com.campania.entity.EstadoUsuario;
+import com.campania.entity.EstadoVotante;
 import com.campania.entity.Lider;
 import com.campania.entity.Rol;
+import com.campania.entity.TipoDocumento;
 import com.campania.entity.Usuario;
+import com.campania.entity.Votante;
 import com.campania.repository.AuditoriaRepository;
 import com.campania.repository.CabeceraRepository;
 import com.campania.repository.ConfiguracionCorreoAdministradorRepository;
 import com.campania.repository.EventoRepository;
 import com.campania.repository.LiderRepository;
 import com.campania.repository.UsuarioRepository;
+import com.campania.repository.VotanteRepository;
 import com.campania.service.EventoEmailService;
 import com.campania.service.SmsService;
 import com.campania.exception.EventoEmailException;
@@ -59,6 +63,9 @@ class EventoIntegrationTests {
 	private LiderRepository liderRepository;
 
 	@Autowired
+	private VotanteRepository votanteRepository;
+
+	@Autowired
 	private AuditoriaRepository auditoriaRepository;
 
 	@MockitoBean
@@ -74,6 +81,7 @@ class EventoIntegrationTests {
 	void prepararAdministrador() {
 		eventoRepository.deleteAll();
 		configuracionCorreoRepository.deleteAll();
+		votanteRepository.deleteAll();
 		liderRepository.deleteAll();
 		cabeceraRepository.deleteAll();
 		auditoriaRepository.deleteAll();
@@ -292,6 +300,40 @@ class EventoIntegrationTests {
 
 	@Test
 	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void enviaSmsDelEventoASoloLosVotantesDeLideresSeleccionadosConConsentimiento() throws Exception {
+		Long liderSeleccionado = crearLider("lider-sel-vot", "seleccionado@example.com");
+		Long otroLider = crearLider("lider-otro-vot", "otro@example.com");
+		crearVotante(liderSeleccionado, "Ana", "Pérez", "3137876062", true);
+		crearVotante(liderSeleccionado, "Luis", "Sin consentimiento", "3001234567", false);
+		crearVotante(liderSeleccionado, "Eva", "Sin teléfono", null, true);
+		crearVotante(otroLider, "No", "Seleccionado", "3001234567", true);
+		Long eventoId = crearEvento();
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar-sms-votantes", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderSeleccionado + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.lideresSeleccionados").value(1))
+				.andExpect(jsonPath("$.data.votantesEncontrados").value(3))
+				.andExpect(jsonPath("$.data.omitidosSinConsentimiento").value(1))
+				.andExpect(jsonPath("$.data.omitidosSinTelefono").value(1))
+				.andExpect(jsonPath("$.data.solicitados").value(1))
+				.andExpect(jsonPath("$.data.enviados").value(1))
+				.andExpect(jsonPath("$.data.votantesFallidos").isEmpty());
+
+		org.mockito.ArgumentCaptor<String> mensajeCaptor =
+				org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(smsService).enviarMensaje(
+				org.mockito.ArgumentMatchers.eq("+573137876062"), mensajeCaptor.capture());
+		org.junit.jupiter.api.Assertions.assertEquals(
+				"Hola Ana Pérez, te invitamos al evento. Fecha: 01/12/2026 18:30. "
+						+ "Lugar: Casa comunal. Encuentro con la comunidad. Att. Admin Eventos",
+				mensajeCaptor.getValue());
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
 	void informaFalloDelGatewaySmsYSigueConLosDemasLideres() throws Exception {
 		Long liderFallido = crearLider("lider-sms-fallido", "uno@example.com");
 		Long liderExitoso = crearLider("lider-sms-exitoso", "dos@example.com");
@@ -438,5 +480,25 @@ class EventoIntegrationTests {
 		Lider lider = liderRepository.findById(liderId).orElseThrow();
 		lider.setTelefono(telefono);
 		liderRepository.save(lider);
+	}
+
+	private Long crearVotante(
+			Long liderId,
+			String nombres,
+			String apellidos,
+			String telefono,
+			boolean aceptaSms
+	) {
+		Votante votante = new Votante();
+		votante.setTipoDocumento(TipoDocumento.CC);
+		votante.setNumeroDocumento("doc-" + nombres + "-" + apellidos);
+		votante.setNombres(nombres);
+		votante.setApellidos(apellidos);
+		votante.setTelefono(telefono);
+		votante.setAceptaSms(aceptaSms);
+		votante.setEstado(EstadoVotante.INTERESADO);
+		votante.setLider(liderRepository.findById(liderId).orElseThrow());
+		votante.setAdministradorId(administradorId);
+		return votanteRepository.save(votante).getId();
 	}
 }

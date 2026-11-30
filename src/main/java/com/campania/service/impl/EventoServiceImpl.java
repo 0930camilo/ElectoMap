@@ -3,18 +3,21 @@ package com.campania.service.impl;
 import com.campania.dto.evento.EventoRequest;
 import com.campania.dto.evento.EventoEnvioResponse;
 import com.campania.dto.evento.EventoResponse;
+import com.campania.dto.evento.EventoVotantesEnvioResponse;
 import com.campania.entity.AccionAuditoria;
 import com.campania.entity.EstadoLider;
 import com.campania.entity.Evento;
 import com.campania.entity.Lider;
 import com.campania.entity.Rol;
 import com.campania.entity.Usuario;
+import com.campania.entity.Votante;
 import com.campania.exception.BusinessRuleException;
 import com.campania.exception.EventoEmailException;
 import com.campania.exception.ResourceNotFoundException;
 import com.campania.repository.EventoRepository;
 import com.campania.repository.LiderRepository;
 import com.campania.repository.UsuarioRepository;
+import com.campania.repository.VotanteRepository;
 import com.campania.service.AuditoriaService;
 import com.campania.service.EventoEmailService;
 import com.campania.service.EventoService;
@@ -42,6 +45,7 @@ public class EventoServiceImpl implements EventoService {
 	private final EventoRepository eventoRepository;
 	private final LiderRepository liderRepository;
 	private final UsuarioRepository usuarioRepository;
+	private final VotanteRepository votanteRepository;
 	private final AuditoriaService auditoriaService;
 	private final EventoEmailService eventoEmailService;
 	private final SmsService smsService;
@@ -142,7 +146,8 @@ public class EventoServiceImpl implements EventoService {
 				continue;
 			}
 			try {
-				smsService.enviarMensaje(telefono, construirMensajeSms(lider, evento));
+				smsService.enviarMensaje(telefono,
+						construirMensajeSms(lider.getNombres(), lider.getApellidos(), evento));
 				log.info("El gateway aceptó el SMS de evento={} para lider={}", eventoId, lider.getId());
 			} catch (RuntimeException exception) {
 				log.warn("Falló el envío SMS de evento={} lider={} tipoError={}",
@@ -153,6 +158,47 @@ public class EventoServiceImpl implements EventoService {
 
 		return new EventoEnvioResponse(eventoId, seleccionados.size(),
 				seleccionados.size() - fallidos.size(), List.copyOf(fallidos));
+	}
+
+	@Override
+	public EventoVotantesEnvioResponse enviarPorSmsAVotantesDeLideres(Long eventoId, List<Long> liderIds) {
+		Usuario administrador = administradorAutenticado();
+		Evento evento = eventoRepository.findByIdAndAdministrador_Id(eventoId, administrador.getId())
+				.orElseThrow(() -> new ResourceNotFoundException("No se encontró el evento solicitado."));
+		List<Lider> seleccionados = seleccionarLideres(administrador, liderIds);
+		List<Long> idsLideres = seleccionados.stream().map(Lider::getId).toList();
+		List<Votante> votantes = votanteRepository.buscarVigentesDeLideres(idsLideres, administrador.getId());
+		List<Long> fallidos = new java.util.ArrayList<>();
+		int omitidosSinConsentimiento = 0;
+		int omitidosSinTelefono = 0;
+		int solicitados = 0;
+		int enviados = 0;
+
+		for (Votante votante : votantes) {
+			if (!votante.isAceptaSms()) {
+				omitidosSinConsentimiento++;
+				continue;
+			}
+			String telefono = normalizarTelefono(votante.getTelefono());
+			if (telefono == null || !telefono.matches("\\+[1-9]\\d{7,14}")) {
+				omitidosSinTelefono++;
+				continue;
+			}
+			solicitados++;
+			try {
+				smsService.enviarMensaje(telefono,
+						construirMensajeSms(votante.getNombres(), votante.getApellidos(), evento));
+				enviados++;
+				log.info("El gateway aceptó el SMS de evento={} para votante={}", eventoId, votante.getId());
+			} catch (RuntimeException exception) {
+				log.warn("Falló el envío SMS de evento={} votante={} tipoError={}",
+						eventoId, votante.getId(), exception.getClass().getSimpleName());
+				fallidos.add(votante.getId());
+			}
+		}
+
+		return new EventoVotantesEnvioResponse(eventoId, seleccionados.size(), votantes.size(),
+				omitidosSinConsentimiento, omitidosSinTelefono, solicitados, enviados, List.copyOf(fallidos));
 	}
 
 	private List<Lider> seleccionarLideres(Usuario administrador, List<Long> liderIds) {
@@ -175,10 +221,10 @@ public class EventoServiceImpl implements EventoService {
 		return seleccionados;
 	}
 
-	private String construirMensajeSms(Lider lider, Evento evento) {
+	private String construirMensajeSms(String nombres, String apellidos, Evento evento) {
 		Usuario remitente = evento.getAdministrador();
 		StringBuilder mensaje = new StringBuilder("Hola ")
-				.append(lider.getNombres()).append(" ").append(lider.getApellidos())
+				.append(nombres).append(" ").append(apellidos)
 				.append(", te invitamos al evento. Fecha: ")
 				.append(evento.getFechaHora().format(
 						java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))

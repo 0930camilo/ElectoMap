@@ -6,6 +6,7 @@ import com.campania.dto.evento.EventoEnvioRequest;
 import com.campania.dto.evento.EventoEnvioResponse;
 import com.campania.dto.evento.EventoRequest;
 import com.campania.dto.evento.EventoResponse;
+import com.campania.dto.evento.EventoVotantesEnvioResponse;
 import com.campania.service.EventoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -81,6 +82,19 @@ public class EventoController {
 		EventoEnvioResponse resultado = eventoService.enviarPorSmsALideres(id, request.liderIds());
 		return ResponseEntity.ok(ApiResponse.success(
 				"Resultado de solicitudes SMS aceptadas por el gateway; no confirma entrega al teléfono.",
+				resultado));
+	}
+
+	@PostMapping("/{id}/enviar-sms-votantes")
+	public ResponseEntity<ApiResponse<EventoVotantesEnvioResponse>> enviarPorSmsAVotantesDeLideres(
+			@PathVariable Long id,
+			@Valid @RequestBody EventoEnvioRequest request
+	) {
+		EventoVotantesEnvioResponse resultado =
+				eventoService.enviarPorSmsAVotantesDeLideres(id, request.liderIds());
+		return ResponseEntity.ok(ApiResponse.success(
+				"Resultado de solicitudes SMS a votantes aceptadas por el gateway; "
+						+ "no confirma entrega al teléfono.",
 				resultado));
 	}
 }
