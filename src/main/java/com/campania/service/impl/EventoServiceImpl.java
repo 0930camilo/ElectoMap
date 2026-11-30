@@ -143,6 +143,7 @@ public class EventoServiceImpl implements EventoService {
 			}
 			try {
 				smsService.enviarMensaje(telefono, construirMensajeSms(evento));
+				log.info("El gateway aceptó el SMS de evento={} para lider={}", eventoId, lider.getId());
 			} catch (RuntimeException exception) {
 				log.warn("Falló el envío SMS de evento={} lider={} tipoError={}",
 						eventoId, lider.getId(), exception.getClass().getSimpleName());

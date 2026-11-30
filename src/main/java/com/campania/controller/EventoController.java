@@ -79,6 +79,8 @@ public class EventoController {
 			@Valid @RequestBody EventoEnvioRequest request
 	) {
 		EventoEnvioResponse resultado = eventoService.enviarPorSmsALideres(id, request.liderIds());
-		return ResponseEntity.ok(ApiResponse.success("Resultado del envío por SMS del evento.", resultado));
+		return ResponseEntity.ok(ApiResponse.success(
+				"Resultado de solicitudes SMS aceptadas por el gateway; no confirma entrega al teléfono.",
+				resultado));
 	}
 }

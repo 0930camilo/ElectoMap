@@ -245,6 +245,8 @@ class EventoIntegrationTests {
 						.content("{\"liderIds\":[" + liderUno + "," + liderDos + "]}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.message").value(
+						"Resultado de solicitudes SMS aceptadas por el gateway; no confirma entrega al teléfono."))
 				.andExpect(jsonPath("$.data.solicitados").value(2))
 				.andExpect(jsonPath("$.data.enviados").value(2))
 				.andExpect(jsonPath("$.data.lideresFallidos").isEmpty());
