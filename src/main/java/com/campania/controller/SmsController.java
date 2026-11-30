@@ -33,7 +33,7 @@ public class SmsController {
 	public ResponseEntity<ApiResponse<Void>> enviarMensaje(
 			@Valid @RequestBody SmsEnviarRequest request
 	) {
-		smsService.enviarPlantillaTrial(request.telefono());
-		return ResponseEntity.ok(ApiResponse.success("SMS de plantilla enviado correctamente.", null));
+		smsService.enviarMensajePrueba(request.telefono());
+		return ResponseEntity.ok(ApiResponse.success("SMS enviado correctamente.", null));
 	}
 }

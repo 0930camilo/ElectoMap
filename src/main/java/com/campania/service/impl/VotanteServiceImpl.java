@@ -176,7 +176,7 @@ public class VotanteServiceImpl implements VotanteService {
 		votante.setEstado(request.estado() == null ? EstadoVotante.PENDIENTE : request.estado());
 		votante.setLider(lider);
 		votante.setAdministradorId(administradorId);
-		votante.setAceptaSms(Boolean.TRUE.equals(request.aceptaSms()));
+		votante.setAceptaSms(request.aceptaSms() == null || request.aceptaSms());
 		Votante guardado = votanteRepository.saveAndFlush(votante);
 		auditoriaService.registrar(AccionAuditoria.CREAR, "VOTANTE", guardado.getId(),
 				"Se registró un posible votante.");
@@ -373,7 +373,7 @@ public class VotanteServiceImpl implements VotanteService {
 	private void aplicarDatos(Votante votante, VotanteCreateRequest request) {
 		votante.setNombres(request.nombres().trim());
 		votante.setApellidos(request.apellidos().trim());
-		votante.setTelefono(request.telefono());
+		votante.setTelefono(normalizarTelefono(request.telefono()));
 		votante.setDepartamentoVotacion(normalizarUbicacion(request.departamentoVotacion()));
 		votante.setMunicipioVotacion(normalizarUbicacion(request.municipioVotacion()));
 		votante.setPuestoVotacion(normalizarUbicacion(request.puestoVotacion()));
@@ -386,7 +386,7 @@ public class VotanteServiceImpl implements VotanteService {
 	private void aplicarDatos(Votante votante, VotanteUpdateRequest request) {
 		votante.setNombres(request.nombres().trim());
 		votante.setApellidos(request.apellidos().trim());
-		votante.setTelefono(request.telefono());
+		votante.setTelefono(normalizarTelefono(request.telefono()));
 		votante.setDepartamentoVotacion(normalizarUbicacion(request.departamentoVotacion()));
 		votante.setMunicipioVotacion(normalizarUbicacion(request.municipioVotacion()));
 		votante.setPuestoVotacion(normalizarUbicacion(request.puestoVotacion()));
@@ -394,6 +394,21 @@ public class VotanteServiceImpl implements VotanteService {
 		votante.setBarrio(request.barrio());
 		votante.setMesaVotacion(request.mesaVotacion().trim());
 		votante.setObservaciones(request.observaciones());
+	}
+
+	private String normalizarTelefono(String telefono) {
+		if (telefono == null || telefono.isBlank()) {
+			return telefono;
+		}
+		String compacto = telefono.trim().replaceAll("[\\s().-]", "");
+		String digitos = compacto.replaceAll("\\D", "");
+		if (digitos.matches("3\\d{9}")) {
+			return "+57" + digitos;
+		}
+		if (digitos.matches("57\\d{10}")) {
+			return "+" + digitos;
+		}
+		return compacto;
 	}
 
 	private String nombreCompleto(Lider lider) {

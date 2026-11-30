@@ -42,7 +42,7 @@ public record VotanteCreateRequest(
 		EstadoVotante estado,
 		@Size(max = 1000)
 		String observaciones,
-		@Schema(description = "Indica si la persona autorizó recibir el SMS de agradecimiento.")
+		@Schema(description = "Si se omite, se asume true; false evita el SMS de agradecimiento.")
 		Boolean aceptaSms
 ) {
 }

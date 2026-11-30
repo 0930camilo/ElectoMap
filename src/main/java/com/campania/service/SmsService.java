@@ -8,5 +8,5 @@ public interface SmsService {
 
 	void enviarMensaje(String telefono, String mensaje);
 
-	void enviarPlantillaTrial(String telefono);
+	void enviarMensajePrueba(String telefono);
 }

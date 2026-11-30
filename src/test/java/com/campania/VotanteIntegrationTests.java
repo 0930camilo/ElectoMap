@@ -107,7 +107,7 @@ class VotanteIntegrationTests {
 								  "numeroDocumento":"1234567890",
 								  "nombres":"Juan",
 								  "apellidos":"Pérez",
-								  "telefono":"+573001234567",
+								  "telefono":"3137876062",
 								  "departamentoVotacion":"Córdoba",
 								  "municipioVotacion":"Moñitos",
 								  "puestoVotacion":"I.E. OBDULIO MAYO SCARPETA",
@@ -125,13 +125,15 @@ class VotanteIntegrationTests {
 				.andExpect(jsonPath("$.data.direccion").value("CALLE 22B N° 9-17"))
 				.andExpect(jsonPath("$.data.email").doesNotExist())
 				.andExpect(jsonPath("$.data.mesaVotacion").value("12"))
+				.andExpect(jsonPath("$.data.telefono").value("+573137876062"))
+				.andExpect(jsonPath("$.data.aceptaSms").value(true))
 				.andExpect(jsonPath("$.data.liderId").value(primerLiderId));
-		verifyNoInteractions(smsService);
+		verify(smsService).enviarAgradecimiento("+573137876062", "Usuario Prueba");
 	}
 
 	@Test
 	@WithMockUser(username = "test-leader", roles = "LIDER")
-	void enviaSmsDeAgradecimientoSoloConConsentimientoExplicito() throws Exception {
+	void enviaSmsDeAgradecimientoCuandoElConsentimientoEsExplicito() throws Exception {
 		mockMvc.perform(post("/api/votantes")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
@@ -140,7 +142,7 @@ class VotanteIntegrationTests {
 								  "numeroDocumento":"1234567891",
 								  "nombres":"Ana",
 								  "apellidos":"Pérez",
-								  "telefono":"+573001234567",
+								  "telefono":"3137876062",
 								  "mesaVotacion":"12",
 								  "aceptaSms":true
 								}
@@ -148,7 +150,30 @@ class VotanteIntegrationTests {
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.aceptaSms").value(true));
 
-		verify(smsService).enviarAgradecimiento("+573001234567", "Usuario Prueba");
+		verify(smsService).enviarAgradecimiento("+573137876062", "Usuario Prueba");
+	}
+
+	@Test
+	@WithMockUser(username = "test-leader", roles = "LIDER")
+	void permiteDesactivarElSmsDeAgradecimientoExpresamente() throws Exception {
+		mockMvc.perform(post("/api/votantes")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "tipoDocumento":"CC",
+								  "numeroDocumento":"1234567893",
+								  "nombres":"Luis",
+								  "apellidos":"Pérez",
+								  "telefono":"3137876062",
+								  "mesaVotacion":"12",
+								  "aceptaSms":false
+								}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.telefono").value("+573137876062"))
+				.andExpect(jsonPath("$.data.aceptaSms").value(false));
+
+		verifyNoInteractions(smsService);
 	}
 
 	@Test
@@ -200,7 +225,7 @@ class VotanteIntegrationTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true));
 
-		verify(smsService).enviarPlantillaTrial("+573001234567");
+		verify(smsService).enviarMensajePrueba("+573001234567");
 	}
 
 	@Test

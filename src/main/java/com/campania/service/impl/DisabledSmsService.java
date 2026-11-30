@@ -30,7 +30,7 @@ public class DisabledSmsService implements SmsService {
 	}
 
 	@Override
-	public void enviarPlantillaTrial(String telefono) {
+	public void enviarMensajePrueba(String telefono) {
 		throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
 				"El envío de SMS está desactivado.");
 	}
