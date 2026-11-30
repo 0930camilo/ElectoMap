@@ -13,4 +13,4 @@ COPY --from=build /workspace/target/gestion-campania-backend-*.jar app.jar
 COPY tessdata ./tessdata
 ENV OCR_TESSDATA_PATH=/app/tessdata
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java -Dserver.port=${PORT:-8080} -Dserver.address=0.0.0.0 -jar /app/app.jar"]
