@@ -14,6 +14,7 @@ import com.campania.dto.votante.VotanteUpdateRequest;
 import com.campania.entity.EstadoVotante;
 import com.campania.service.VotanteService;
 import com.campania.service.ImportacionVotantesService;
+import com.campania.service.ExportacionVotantesService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +48,7 @@ public class VotanteController {
 
 	private final VotanteService votanteService;
 	private final ImportacionVotantesService importacionVotantesService;
+	private final ExportacionVotantesService exportacionVotantesService;
 
 	@GetMapping
 	public ResponseEntity<ApiResponse<PageResponse<VotanteResponse>>> listar(
@@ -159,6 +161,17 @@ public class VotanteController {
 						"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
 				.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"plantilla_votantes.xlsx\"")
 				.body(plantilla);
+	}
+
+	@GetMapping("/exportar")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<byte[]> exportarExcel() {
+		return ResponseEntity.ok()
+				.contentType(MediaType.parseMediaType(
+						"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+				.header(HttpHeaders.CONTENT_DISPOSITION,
+						"attachment; filename=\"votantes_por_cabecera.xlsx\"")
+				.body(exportacionVotantesService.exportarExcelPorCabecera());
 	}
 
 	@PostMapping("/importaciones/validar")

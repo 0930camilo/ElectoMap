@@ -11,10 +11,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.Collection;
 
 public interface VotanteRepository extends JpaRepository<Votante, Long>, JpaSpecificationExecutor<Votante> {
 
@@ -40,6 +40,19 @@ public interface VotanteRepository extends JpaRepository<Votante, Long>, JpaSpec
 			""")
 	List<Votante> buscarVigentesDeLideres(
 			@Param("liderIds") Collection<Long> liderIds,
+			@Param("administradorId") Long administradorId);
+
+	@Query("""
+			select v from Votante v
+			join fetch v.lider l
+			join fetch l.cabecera c
+			where c.usuario.username = :username
+			  and v.administradorId = :administradorId
+			  and v.fechaEliminacion is null
+			order by c.nombre, v.apellidos, v.nombres, v.id
+			""")
+	List<Votante> buscarVigentesDeAdministrador(
+			@Param("username") String username,
 			@Param("administradorId") Long administradorId);
 
 	@Query("""

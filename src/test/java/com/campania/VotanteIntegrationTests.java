@@ -591,6 +591,77 @@ class VotanteIntegrationTests {
 	}
 
 	@Test
+	@WithMockUser(username = "test-admin", roles = "ADMIN")
+	void administradorDescargaVotantesEnHojasSeparadasPorCabecera() throws Exception {
+		Long votanteCentroId = crearVotante("0012345678");
+		var votanteCentro = votanteRepository.findById(votanteCentroId).orElseThrow();
+		votanteCentro.setNombres("Ana");
+		votanteCentro.setApellidos("Pérez");
+		votanteCentro.setTelefono("+573137876062");
+		votanteCentro.setPuestoVotacion("Escuela central");
+		votanteCentro.setMesaVotacion("07");
+		votanteRepository.save(votanteCentro);
+
+		Usuario administrador = usuarioRepository.findByUsername("test-admin").orElseThrow();
+		Cabecera cabeceraNorte = new Cabecera();
+		cabeceraNorte.setNombre("Norte");
+		cabeceraNorte.setEstado(EstadoCabecera.ACTIVA);
+		cabeceraNorte.setUsuario(administrador);
+		cabeceraNorte = cabeceraRepository.save(cabeceraNorte);
+		Usuario usuarioLiderNorte = usuarioRepository.save(nuevoUsuario("lider-norte-export", Rol.LIDER));
+		Lider liderNorte = liderRepository.save(nuevoLider(usuarioLiderNorte, cabeceraNorte, "100000010"));
+
+		com.campania.entity.Votante votanteNorte = new com.campania.entity.Votante();
+		votanteNorte.setTipoDocumento(TipoDocumento.CC);
+		votanteNorte.setNumeroDocumento("0098765432");
+		votanteNorte.setNombres("Luis");
+		votanteNorte.setApellidos("Gómez");
+		votanteNorte.setTelefono("3001234567");
+		votanteNorte.setPuestoVotacion("Colegio norte");
+		votanteNorte.setMesaVotacion("12");
+		votanteNorte.setEstado(com.campania.entity.EstadoVotante.CONFIRMADO);
+		votanteNorte.setLider(liderNorte);
+		votanteNorte.setAdministradorId(administrador.getId());
+		votanteRepository.save(votanteNorte);
+
+		var response = mockMvc.perform(get("/api/votantes/exportar"))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+						.content().contentTypeCompatibleWith(
+								"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+						.header().string("Content-Disposition",
+								"attachment; filename=\"votantes_por_cabecera.xlsx\""))
+				.andReturn().getResponse();
+
+		try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(response.getContentAsByteArray()))) {
+			org.junit.jupiter.api.Assertions.assertEquals(2, workbook.getNumberOfSheets());
+			var centro = workbook.getSheet("Centro");
+			org.junit.jupiter.api.Assertions.assertNotNull(centro);
+			org.junit.jupiter.api.Assertions.assertEquals(
+					java.util.List.of("Documento", "Nombre", "Apellido", "Teléfono", "Puesto de votación", "Mesa"),
+					java.util.stream.IntStream.range(0, 6)
+							.mapToObj(index -> centro.getRow(0).getCell(index).getStringCellValue())
+							.toList());
+			org.junit.jupiter.api.Assertions.assertEquals("0012345678",
+					centro.getRow(1).getCell(0).getStringCellValue());
+			org.junit.jupiter.api.Assertions.assertEquals("+573137876062",
+					centro.getRow(1).getCell(3).getStringCellValue());
+			org.junit.jupiter.api.Assertions.assertEquals("Escuela central",
+					centro.getRow(1).getCell(4).getStringCellValue());
+			org.junit.jupiter.api.Assertions.assertEquals("07",
+					centro.getRow(1).getCell(5).getStringCellValue());
+
+			var norte = workbook.getSheet("Norte");
+			org.junit.jupiter.api.Assertions.assertNotNull(norte);
+			org.junit.jupiter.api.Assertions.assertEquals("0098765432",
+					norte.getRow(1).getCell(0).getStringCellValue());
+			org.junit.jupiter.api.Assertions.assertEquals("Luis",
+					norte.getRow(1).getCell(1).getStringCellValue());
+		}
+	}
+
+	@Test
 	@WithMockUser(username = "test-leader", roles = "LIDER")
 	void liderPuedeDescargarPlantilla() throws Exception {
 		mockMvc.perform(get("/api/votantes/importaciones/plantilla"))
