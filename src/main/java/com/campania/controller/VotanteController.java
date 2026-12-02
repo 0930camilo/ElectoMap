@@ -127,7 +127,7 @@ public class VotanteController {
 	}
 
 	@DeleteMapping("/{id}")
-	@PreAuthorize("hasRole('ADMIN')")
+	@PreAuthorize("hasAnyRole('ADMIN', 'LIDER')")
 	public ResponseEntity<ApiResponse<Void>> eliminarLogicamente(@PathVariable Long id) {
 		votanteService.eliminarLogicamente(id);
 		return ResponseEntity.ok(ApiResponse.success("Posible votante eliminado lógicamente.", null));

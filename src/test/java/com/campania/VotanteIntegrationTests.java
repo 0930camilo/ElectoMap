@@ -504,6 +504,25 @@ class VotanteIntegrationTests {
 
 	@Test
 	@WithMockUser(username = "test-leader", roles = "LIDER")
+	void liderEliminaLogicamenteSoloUnVotantePropio() throws Exception {
+		Long votantePropioId = crearVotante("10101011");
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.delete("/api/votantes/{id}", votantePropioId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true));
+		mockMvc.perform(get("/api/votantes/{id}", votantePropioId))
+				.andExpect(status().isNotFound());
+
+		Long votanteDelOtroLiderId = crearVotante("10101012");
+		mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+						.delete("/api/votantes/{id}", votanteDelOtroLiderId)
+						.with(user("other-leader").roles("LIDER")))
+				.andExpect(status().isNotFound());
+		org.junit.jupiter.api.Assertions.assertEquals(1, votanteRepository.contarVigentes(null));
+	}
+
+	@Test
+	@WithMockUser(username = "test-leader", roles = "LIDER")
 	void liderNoPuedeTransferirVotante() throws Exception {
 		Long votanteId = crearVotante("55555555");
 		mockMvc.perform(put("/api/votantes/{id}/lider", votanteId)

@@ -221,12 +221,11 @@ public class VotanteServiceImpl implements VotanteService {
 
 	@Override
 	public void eliminarLogicamente(Long id) {
-		verificarAdmin();
-		Votante votante = obtenerVotante(id);
+		Votante votante = obtenerVotanteVisible(id);
 		votante.setFechaEliminacion(LocalDateTime.now());
 		votanteRepository.save(votante);
 		auditoriaService.registrar(AccionAuditoria.CAMBIAR_ESTADO, "VOTANTE", votante.getId(),
-				"Se realizó la eliminación lógica del posible votante.");
+				"Se realizó la eliminación lógica del posible votante por su responsable autorizado.");
 	}
 
 	@Override
