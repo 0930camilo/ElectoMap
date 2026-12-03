@@ -75,9 +75,12 @@ public class EventoEmailServiceImpl implements EventoEmailService {
 		if (evento.getDescripcion() != null && !evento.getDescripcion().isBlank()) {
 			mensaje.append("Descripción: ").append(evento.getDescripcion()).append('\n');
 		}
-		return mensaje.append("\n\nAtt. ")
+		mensaje.append("\n\nAtt. ")
 				.append(evento.getAdministrador().getNombres())
-				.append(" ").append(evento.getAdministrador().getApellidos())
-				.toString();
+				.append(" ").append(evento.getAdministrador().getApellidos());
+		if (evento.getFraseLider() != null) {
+			mensaje.append("\n\n").append(evento.getFraseLider().getTexto());
+		}
+		return mensaje.toString();
 	}
 }

@@ -10,6 +10,7 @@ import com.campania.security.LoginFailedException;
 import com.campania.security.UsuarioPrincipal;
 import com.campania.service.AuthService;
 import com.campania.service.AuditoriaService;
+import com.campania.service.FraseLiderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AccountExpiredException;
@@ -22,6 +23,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 
+import com.campania.repository.LiderRepository;
+
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -31,6 +34,8 @@ public class AuthServiceImpl implements AuthService {
 	private final JwtService jwtService;
 	private final AuditoriaService auditoriaService;
 	private final LoginAttemptService loginAttemptService;
+	private final FraseLiderService fraseLiderService;
+	private final LiderRepository liderRepository;
 
 	@Override
 	public LoginResult login(LoginRequest request, String clientIp) {
@@ -53,8 +58,13 @@ public class AuthServiceImpl implements AuthService {
 
 		String token = jwtService.generateToken(principal, usuario.getRol());
 		auditoriaService.registrarLogin(usuario);
+		Long administradorId = usuario.getRol() == com.campania.entity.Rol.ADMIN
+				? usuario.getId()
+				: liderRepository.findByUsuario_Id(usuario.getId())
+						.map(com.campania.entity.Lider::getAdministradorId).orElse(null);
+		String frase = administradorId != null ? fraseLiderService.obtenerFraseAleatoria(administradorId) : null;
 		LoginResponse response = new LoginResponse(token, "Bearer",
-				new LoginResponse.AuthenticatedUser(usuario.getId(), usuario.getUsername(), usuario.getRol()));
+				new LoginResponse.AuthenticatedUser(usuario.getId(), usuario.getUsername(), usuario.getRol()), frase);
 		return new LoginResult(response, remainingAttempts);
 	}
 }

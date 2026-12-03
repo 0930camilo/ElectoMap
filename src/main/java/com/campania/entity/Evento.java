@@ -47,4 +47,8 @@ public class Evento extends AuditableEntity {
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "administrador_id", nullable = false)
 	private Usuario administrador;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "frase_lider_id")
+	private FraseLider fraseLider;
 }

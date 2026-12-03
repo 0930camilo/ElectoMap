@@ -7,6 +7,7 @@ import com.campania.dto.evento.EventoVotantesEnvioResponse;
 import com.campania.entity.AccionAuditoria;
 import com.campania.entity.EstadoLider;
 import com.campania.entity.Evento;
+import com.campania.entity.FraseLider;
 import com.campania.entity.Lider;
 import com.campania.entity.Rol;
 import com.campania.entity.Usuario;
@@ -15,6 +16,7 @@ import com.campania.exception.BusinessRuleException;
 import com.campania.exception.EventoEmailException;
 import com.campania.exception.ResourceNotFoundException;
 import com.campania.repository.EventoRepository;
+import com.campania.repository.FraseLiderRepository;
 import com.campania.repository.LiderRepository;
 import com.campania.repository.UsuarioRepository;
 import com.campania.repository.VotanteRepository;
@@ -46,6 +48,7 @@ public class EventoServiceImpl implements EventoService {
 	private final LiderRepository liderRepository;
 	private final UsuarioRepository usuarioRepository;
 	private final VotanteRepository votanteRepository;
+	private final FraseLiderRepository fraseLiderRepository;
 	private final AuditoriaService auditoriaService;
 	private final EventoEmailService eventoEmailService;
 	private final SmsService smsService;
@@ -232,9 +235,10 @@ public class EventoServiceImpl implements EventoService {
 		if (evento.getDescripcion() != null && !evento.getDescripcion().isBlank()) {
 			mensaje.append(". ").append(evento.getDescripcion());
 		}
-		return mensaje.append(". Att. ")
-				.append(remitente.getNombres()).append(" ").append(remitente.getApellidos())
-				.toString();
+		if (evento.getFraseLider() != null) {
+			mensaje.append("\n\n").append(evento.getFraseLider().getTexto());
+		}
+		return mensaje.toString();
 	}
 
 	private String normalizarTelefono(String telefono) {
@@ -258,6 +262,21 @@ public class EventoServiceImpl implements EventoService {
 		evento.setDescripcion(request.descripcion());
 		evento.setFechaHora(request.fechaHora());
 		evento.setLugar(request.lugar().trim());
+
+		Usuario administrador = administradorAutenticado();
+		FraseLider frase;
+		if (request.fraseLiderId() != null) {
+			frase = fraseLiderRepository.findByIdAndAdministrador_Id(request.fraseLiderId(), administrador.getId())
+					.orElseThrow(() -> new ResourceNotFoundException("No se encontró la frase seleccionada para tu organización."));
+			if (!frase.isActiva()) throw new BusinessRuleException("La frase seleccionada está inactiva.");
+		} else {
+			frase = fraseLiderRepository.findFirstByAdministrador_IdAndPredeterminadaTrueAndActivaTrue(administrador.getId()).orElse(null);
+			if (frase == null) {
+				List<FraseLider> activas = fraseLiderRepository.findByAdministrador_IdAndActivaTrueOrderByIdAsc(administrador.getId());
+				if (!activas.isEmpty()) frase = activas.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(activas.size()));
+			}
+		}
+		evento.setFraseLider(frase);
 	}
 
 	private Usuario administradorAutenticado() {
@@ -285,6 +304,8 @@ public class EventoServiceImpl implements EventoService {
 				evento.getAdministrador().getId(),
 				evento.getAdministrador().getUsername(),
 				evento.getFechaCreacion(),
-				evento.getFechaActualizacion());
+				evento.getFechaActualizacion(),
+				evento.getFraseLider() != null ? evento.getFraseLider().getId() : null,
+				evento.getFraseLider() != null ? evento.getFraseLider().getTexto() : null);
 	}
 }

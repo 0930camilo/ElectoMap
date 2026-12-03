@@ -19,6 +19,7 @@ public record EventoRequest(
 		LocalDateTime fechaHora,
 		@NotBlank(message = "El lugar del evento es obligatorio.")
 		@Size(max = 250, message = "El lugar no puede superar 250 caracteres.")
-		String lugar
+		String lugar,
+		Long fraseLiderId
 ) {
 }

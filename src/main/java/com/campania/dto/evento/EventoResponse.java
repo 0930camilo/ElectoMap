@@ -12,6 +12,8 @@ public record EventoResponse(
 		Long administradorId,
 		String administradorUsername,
 		LocalDateTime fechaCreacion,
-		LocalDateTime fechaActualizacion
+		LocalDateTime fechaActualizacion,
+		Long fraseLiderId,
+		String fraseLiderTexto
 ) {
 }
