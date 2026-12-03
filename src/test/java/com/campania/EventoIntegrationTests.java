@@ -15,6 +15,7 @@ import com.campania.repository.AuditoriaRepository;
 import com.campania.repository.CabeceraRepository;
 import com.campania.repository.ConfiguracionCorreoAdministradorRepository;
 import com.campania.repository.EventoRepository;
+import com.campania.repository.FraseLiderRepository;
 import com.campania.repository.LiderRepository;
 import com.campania.repository.UsuarioRepository;
 import com.campania.repository.VotanteRepository;
@@ -51,6 +52,9 @@ class EventoIntegrationTests {
 	private EventoRepository eventoRepository;
 
 	@Autowired
+	private FraseLiderRepository fraseLiderRepository;
+
+	@Autowired
 	private ConfiguracionCorreoAdministradorRepository configuracionCorreoRepository;
 
 	@Autowired
@@ -80,6 +84,7 @@ class EventoIntegrationTests {
 	@BeforeEach
 	void prepararAdministrador() {
 		eventoRepository.deleteAll();
+		fraseLiderRepository.deleteAll();
 		configuracionCorreoRepository.deleteAll();
 		votanteRepository.deleteAll();
 		liderRepository.deleteAll();
@@ -276,6 +281,36 @@ class EventoIntegrationTests {
 		org.junit.jupiter.api.Assertions.assertFalse(mensajeCaptor.getAllValues().get(0)
 				.contains("ElectoMap"));
 		org.mockito.Mockito.verifyNoInteractions(eventoEmailService);
+	}
+
+	@Test
+	@WithMockUser(username = "event-admin-test", roles = "ADMIN")
+	void eventoUsaLaFrasePredeterminadaEnLosMensajesSms() throws Exception {
+		String frase = "Juntos construimos futuro";
+		mockMvc.perform(post("/api/frases")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"texto":"Juntos construimos futuro","activa":true,"predeterminada":true}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.texto").value(frase))
+				.andExpect(jsonPath("$.data.predeterminada").value(true));
+
+		Long liderId = crearLider("lider-frase-evento", "frase@example.com");
+		asignarTelefono(liderId, "3137876062");
+		Long eventoId = crearEvento();
+
+		mockMvc.perform(post("/api/eventos/{id}/enviar-sms", eventoId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"liderIds\":[" + liderId + "]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.enviados").value(1));
+
+		org.mockito.ArgumentCaptor<String> mensajeCaptor =
+				org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(smsService).enviarMensaje(org.mockito.ArgumentMatchers.eq("+573137876062"),
+				mensajeCaptor.capture());
+		org.junit.jupiter.api.Assertions.assertTrue(mensajeCaptor.getValue().endsWith(frase));
 	}
 
 	@Test

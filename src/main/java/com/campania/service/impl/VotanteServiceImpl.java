@@ -184,7 +184,7 @@ public class VotanteServiceImpl implements VotanteService {
 			Usuario administrador = lider.getCabecera().getUsuario();
 			String nombreOrganizacion = administrador.getNombres() + " " + administrador.getApellidos();
 			eventPublisher.publishEvent(
-					new VotanteRegistradoEvent(guardado.getTelefono(), nombreOrganizacion));
+					new VotanteRegistradoEvent(guardado.getTelefono(), nombreOrganizacion, administradorId));
 		}
 		return aResponse(guardado);
 	}

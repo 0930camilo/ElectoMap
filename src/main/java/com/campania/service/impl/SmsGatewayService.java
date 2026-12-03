@@ -52,6 +52,17 @@ public class SmsGatewayService implements SmsService {
 	}
 
 	@Override
+	public void enviarAgradecimiento(String telefono, String nombreOrganizacion, String frase) {
+		StringBuilder mensaje = new StringBuilder("Gracias por unirte a nuestra campaña. ")
+				.append("Tu apoyo es muy importante para nosotros. - Equipo de ")
+				.append(nombreOrganizacion);
+		if (frase != null && !frase.isBlank()) {
+			mensaje.append("\n\n").append(frase);
+		}
+		enviar(telefono, mensaje.toString());
+	}
+
+	@Override
 	public void enviarSmsPrueba(String telefono) {
 		enviar(telefono, "SMS de prueba de ElectoMap. Si recibiste este mensaje, la integración funciona.");
 	}

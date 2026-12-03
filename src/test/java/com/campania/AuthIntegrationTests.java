@@ -1,6 +1,7 @@
 package com.campania;
 
 import com.campania.entity.EstadoUsuario;
+import com.campania.entity.FraseLider;
 import com.campania.entity.LoginAttempt;
 import com.campania.entity.Rol;
 import com.campania.entity.Usuario;
@@ -8,6 +9,7 @@ import com.campania.entity.PasswordRecoveryToken;
 import com.campania.config.LoginAttemptLockInitializer;
 import com.campania.repository.UsuarioRepository;
 import com.campania.repository.AuditoriaRepository;
+import com.campania.repository.FraseLiderRepository;
 import com.campania.repository.LoginAttemptRepository;
 import com.campania.repository.PasswordRecoveryTokenRepository;
 import com.campania.service.PasswordRecoveryEmailService;
@@ -44,6 +46,9 @@ class AuthIntegrationTests {
 	private UsuarioRepository usuarioRepository;
 
 	@Autowired
+	private FraseLiderRepository fraseLiderRepository;
+
+	@Autowired
 	private PasswordEncoder passwordEncoder;
 
 	@Autowired
@@ -63,6 +68,7 @@ class AuthIntegrationTests {
 		auditoriaRepository.deleteAll();
 		loginAttemptRepository.deleteAll();
 		passwordRecoveryTokenRepository.deleteAll();
+		fraseLiderRepository.deleteAll();
 		usuarioRepository.deleteAll();
 		loginAttemptRepository.saveAndFlush(
 				new LoginAttempt(LoginAttemptLockInitializer.LOCK_KEY, java.time.Instant.now()));
@@ -75,6 +81,16 @@ class AuthIntegrationTests {
 		usuario.setRol(Rol.ADMIN);
 		usuario.setEstado(EstadoUsuario.ACTIVO);
 		usuarioRepository.save(usuario);
+	}
+
+	private void guardarFrase(String texto, boolean predeterminada) {
+		Usuario administrador = usuarioRepository.findByUsername("admin-test").orElseThrow();
+		FraseLider frase = new FraseLider();
+		frase.setTexto(texto);
+		frase.setActiva(true);
+		frase.setPredeterminada(predeterminada);
+		frase.setAdministrador(administrador);
+		fraseLiderRepository.save(frase);
 	}
 
 	@Test
@@ -201,6 +217,38 @@ class AuthIntegrationTests {
 				.andExpect(jsonPath("$.data.user.rol").value("ADMIN"))
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
 						.string("X-Login-Attempts-Remaining", "5"));
+	}
+
+	@Test
+	void bienvenidaPriorizaLaFrasePredeterminadaSobreLasOtrasActivas() throws Exception {
+		guardarFrase("Frase predeterminada", true);
+		guardarFrase("Otra frase activa", false);
+
+		mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"admin-test","password":"ClaveSegura123!"}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.fraseBienvenida").value("Frase predeterminada"));
+	}
+
+	@Test
+	void bienvenidaSeleccionaUnaFraseActivaAleatoriaCuandoNoHayPredeterminada() throws Exception {
+		guardarFrase("Frase activa uno", false);
+		guardarFrase("Frase activa dos", false);
+
+		String frase = mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"admin-test","password":"ClaveSegura123!"}
+								"""))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+
+		org.junit.jupiter.api.Assertions.assertTrue(
+				frase.contains("\"fraseBienvenida\":\"Frase activa uno\"")
+						|| frase.contains("\"fraseBienvenida\":\"Frase activa dos\""));
 	}
 
 	@Test

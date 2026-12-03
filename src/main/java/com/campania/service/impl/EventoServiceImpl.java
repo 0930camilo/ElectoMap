@@ -235,6 +235,8 @@ public class EventoServiceImpl implements EventoService {
 		if (evento.getDescripcion() != null && !evento.getDescripcion().isBlank()) {
 			mensaje.append(". ").append(evento.getDescripcion());
 		}
+		mensaje.append(". Att. ").append(remitente.getNombres())
+				.append(" ").append(remitente.getApellidos());
 		if (evento.getFraseLider() != null) {
 			mensaje.append("\n\n").append(evento.getFraseLider().getTexto());
 		}

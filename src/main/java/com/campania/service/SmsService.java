@@ -4,6 +4,8 @@ public interface SmsService {
 
 	void enviarAgradecimiento(String telefono, String nombreOrganizacion);
 
+	void enviarAgradecimiento(String telefono, String nombreOrganizacion, String frase);
+
 	void enviarSmsPrueba(String telefono);
 
 	void enviarMensaje(String telefono, String mensaje);
