@@ -3,9 +3,11 @@ package com.campania.service.impl;
 import com.campania.entity.Evento;
 import com.campania.entity.Lider;
 import com.campania.entity.ConfiguracionCorreoAdministrador;
+import com.campania.entity.FraseLider;
 import com.campania.exception.BusinessRuleException;
 import com.campania.exception.EventoEmailException;
 import com.campania.repository.ConfiguracionCorreoAdministradorRepository;
+import com.campania.repository.FraseLiderRepository;
 import com.campania.service.EventoEmailService;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +17,9 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +29,7 @@ public class EventoEmailServiceImpl implements EventoEmailService {
 			DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' HH:mm");
 
 	private final ConfiguracionCorreoAdministradorRepository configuracionRepository;
+	private final FraseLiderRepository fraseLiderRepository;
 
 	@Override
 	public void enviarInvitacion(Lider lider, Evento evento) {
@@ -78,8 +83,23 @@ public class EventoEmailServiceImpl implements EventoEmailService {
 		mensaje.append("\n\nAtt. ")
 				.append(evento.getAdministrador().getNombres())
 				.append(" ").append(evento.getAdministrador().getApellidos());
-		if (evento.getFraseLider() != null) {
-			mensaje.append("\n\n").append(evento.getFraseLider().getTexto());
+		FraseLider frase = evento.getFraseLider();
+		if (frase != null) {
+			mensaje.append("\n\n").append(frase.getTexto());
+		} else {
+			FraseLider fraseAlternativa = fraseLiderRepository
+					.findFirstByAdministrador_IdAndPredeterminadaTrueAndActivaTrue(evento.getAdministrador().getId())
+					.orElse(null);
+			if (fraseAlternativa == null) {
+				List<FraseLider> activas = fraseLiderRepository
+						.findByAdministrador_IdAndActivaTrueOrderByIdAsc(evento.getAdministrador().getId());
+				if (!activas.isEmpty()) {
+					fraseAlternativa = activas.get(ThreadLocalRandom.current().nextInt(activas.size()));
+				}
+			}
+			if (fraseAlternativa != null) {
+				mensaje.append("\n\n").append(fraseAlternativa.getTexto());
+			}
 		}
 		return mensaje.toString();
 	}
