@@ -13,4 +13,6 @@ public interface SmsService {
 	void enviarMensaje(String telefono, String mensaje);
 
 	void enviarMensajePrueba(String telefono);
+
+	void enviarMensaje(Long administradorId, String telefono, String mensaje);
 }

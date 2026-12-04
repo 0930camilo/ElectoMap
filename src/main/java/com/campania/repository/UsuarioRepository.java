@@ -33,4 +33,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			""")
 	Page<Usuario> findAllByAdministradorId(
 			@Param("administradorId") Long administradorId, Pageable pageable);
+
+	Optional<Usuario> findByCodigoVinculacionSms(String codigoVinculacionSms);
 }

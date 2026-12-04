@@ -62,6 +62,7 @@ public class SecurityConfig {
 								"/api/auth/restablecer-contrasena", "/api-docs/**", "/swagger-ui/**",
 								"/swagger-ui.html").permitAll()
 						.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+						.requestMatchers("/api/sms/vinculacion/validar").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(errors -> errors
 						.authenticationEntryPoint((request, response, exception) -> {

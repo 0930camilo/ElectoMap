@@ -62,4 +62,10 @@ public class Usuario extends AuditableEntity {
 
 	@OneToMany(mappedBy = "usuario", fetch = FetchType.LAZY)
 	private List<Cabecera> cabeceras = new ArrayList<>();
+
+	@Column(name = "codigo_vinculacion_sms", length = 12, unique = true)
+	private String codigoVinculacionSms;
+
+	@Column(name = "numero_salida_sms", length = 30)
+	private String numeroSalidaSms;
 }
