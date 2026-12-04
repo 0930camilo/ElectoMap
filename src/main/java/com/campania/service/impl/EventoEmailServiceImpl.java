@@ -8,6 +8,7 @@ import com.campania.exception.BusinessRuleException;
 import com.campania.exception.EventoEmailException;
 import com.campania.repository.ConfiguracionCorreoAdministradorRepository;
 import com.campania.repository.FraseLiderRepository;
+import com.campania.repository.RedSocialAdministradorRepository;
 import com.campania.service.EventoEmailService;
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class EventoEmailServiceImpl implements EventoEmailService {
 
 	private final ConfiguracionCorreoAdministradorRepository configuracionRepository;
 	private final FraseLiderRepository fraseLiderRepository;
+	private final RedSocialAdministradorRepository redSocialRepository;
 
 	@Override
 	public void enviarInvitacion(Lider lider, Evento evento) {
@@ -99,6 +101,14 @@ public class EventoEmailServiceImpl implements EventoEmailService {
 			}
 			if (fraseAlternativa != null) {
 				mensaje.append("\n\n").append(fraseAlternativa.getTexto());
+			}
+		}
+		List<com.campania.entity.RedSocialAdministrador> redes = redSocialRepository
+				.findAllByAdministrador_IdAndActivaTrueOrderByIdAsc(evento.getAdministrador().getId());
+		if (!redes.isEmpty()) {
+			mensaje.append("\n\nSíguenos:");
+			for (com.campania.entity.RedSocialAdministrador red : redes) {
+				mensaje.append("\n").append(red.getNombre()).append(": ").append(red.getEnlace());
 			}
 		}
 		return mensaje.toString();

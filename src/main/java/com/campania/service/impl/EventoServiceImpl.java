@@ -20,6 +20,7 @@ import com.campania.repository.FraseLiderRepository;
 import com.campania.repository.LiderRepository;
 import com.campania.repository.UsuarioRepository;
 import com.campania.repository.VotanteRepository;
+import com.campania.repository.RedSocialAdministradorRepository;
 import com.campania.service.AuditoriaService;
 import com.campania.service.EventoEmailService;
 import com.campania.service.EventoService;
@@ -52,6 +53,7 @@ public class EventoServiceImpl implements EventoService {
 	private final AuditoriaService auditoriaService;
 	private final EventoEmailService eventoEmailService;
 	private final SmsService smsService;
+	private final RedSocialAdministradorRepository redSocialAdministradorRepository;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -240,6 +242,17 @@ public class EventoServiceImpl implements EventoService {
 		if (evento.getFraseLider() != null) {
 			mensaje.append("\n\n").append(evento.getFraseLider().getTexto());
 		}
+
+		// Agregar redes sociales activas
+		List<com.campania.entity.RedSocialAdministrador> redes = redSocialAdministradorRepository
+				.findAllByAdministrador_IdAndActivaTrueOrderByIdAsc(evento.getAdministrador().getId());
+		if (!redes.isEmpty()) {
+			mensaje.append("\n\nSíguenos:");
+			for (com.campania.entity.RedSocialAdministrador red : redes) {
+				mensaje.append("\n").append(red.getNombre()).append(": ").append(red.getEnlace());
+			}
+		}
+
 		return mensaje.toString();
 	}
 
