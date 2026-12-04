@@ -31,7 +31,8 @@ public class VotanteSmsNotificationListener {
 			if (!redesSociales.isBlank()) {
 				redesSociales = "Síguenos:\n" + redesSociales;
 			}
-			smsService.enviarAgradecimiento(event.telefono(), event.nombreOrganizacion(), frase, redesSociales);
+			smsService.enviarAgradecimiento(event.administradorId(), event.telefono(),
+					event.nombreOrganizacion(), frase, redesSociales);
 		} catch (RuntimeException exception) {
 			log.warn("No se pudo enviar el SMS de agradecimiento tras registrar el posible votante: {}",
 					exception.getMessage(), exception);

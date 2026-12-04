@@ -28,6 +28,12 @@ public class DisabledSmsService implements SmsService {
 	}
 
 	@Override
+	public void enviarAgradecimiento(Long administradorId, String telefono, String nombreOrganizacion,
+			String frase, String redesSociales) {
+		log.warn("SMS desactivado; configure app.sms.enabled y las credenciales del proveedor para habilitarlo.");
+	}
+
+	@Override
 	public void enviarSmsPrueba(String telefono) {
 		throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
 				"El envío de SMS está desactivado.");
@@ -41,6 +47,12 @@ public class DisabledSmsService implements SmsService {
 
 	@Override
 	public void enviarMensajePrueba(String telefono) {
+		throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+				"El envío de SMS está desactivado.");
+	}
+
+	@Override
+	public void enviarMensaje(Long administradorId, String telefono, String mensaje) {
 		throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
 				"El envío de SMS está desactivado.");
 	}

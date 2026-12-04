@@ -151,7 +151,7 @@ public class EventoServiceImpl implements EventoService {
 				continue;
 			}
 			try {
-				smsService.enviarMensaje(telefono,
+				smsService.enviarMensaje(administrador.getId(), telefono,
 						construirMensajeSms(lider.getNombres(), lider.getApellidos(), evento));
 				log.info("El gateway aceptó el SMS de evento={} para lider={}", eventoId, lider.getId());
 			} catch (RuntimeException exception) {
@@ -191,7 +191,7 @@ public class EventoServiceImpl implements EventoService {
 			}
 			solicitados++;
 			try {
-				smsService.enviarMensaje(telefono,
+				smsService.enviarMensaje(administrador.getId(), telefono,
 						construirMensajeSms(votante.getNombres(), votante.getApellidos(), evento));
 				enviados++;
 				log.info("El gateway aceptó el SMS de evento={} para votante={}", eventoId, votante.getId());

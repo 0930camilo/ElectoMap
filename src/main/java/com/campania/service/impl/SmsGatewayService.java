@@ -178,4 +178,15 @@ public class SmsGatewayService implements SmsService {
 					"No fue posible comunicarse con el servicio de SMS.", exception);
 		}
 	}
+
+	@Override
+	public void enviarAgradecimiento(Long administradorId, String telefono, String nombreOrganizacion,
+			String frase, String redesSociales) {
+		StringBuilder mensaje = new StringBuilder("Gracias por unirte a nuestra campaña. ")
+				.append("Tu apoyo es muy importante para nosotros. - Equipo de ")
+				.append(nombreOrganizacion);
+		if (frase != null && !frase.isBlank()) mensaje.append("\n\n").append(frase);
+		if (redesSociales != null && !redesSociales.isBlank()) mensaje.append("\n\n").append(redesSociales);
+		enviarPorAdministrador(administradorId, telefono, mensaje.toString());
+	}
 }
