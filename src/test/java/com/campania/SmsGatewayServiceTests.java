@@ -19,7 +19,7 @@ class SmsGatewayServiceTests {
 
 	@Test
 	void enviaMultipartConAutenticacionBasicYCamposEsperados() {
-		String url = "https://smsgatewaybe.vercel.app/sendSMS";
+		String url = "https://sms-gateway-be.vercel.app/sendSMS";
 		RestTemplate restTemplate = new RestTemplate();
 		MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
 		SmsGatewayService smsService = new SmsGatewayService(restTemplate, url, "usuario", "secreto");
@@ -43,7 +43,7 @@ class SmsGatewayServiceTests {
 
 	@Test
 	void trataLaRespuestaDeErrorDelGatewayComoFalloDeEnvio() {
-		String url = "https://smsgatewaybe.vercel.app/sendSMS";
+		String url = "https://sms-gateway-be.vercel.app/sendSMS";
 		RestTemplate restTemplate = new RestTemplate();
 		MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
 		SmsGatewayService smsService = new SmsGatewayService(restTemplate, url, "usuario", "secreto");

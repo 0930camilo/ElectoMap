@@ -36,7 +36,7 @@ services:
       BOOTSTRAP_ADMIN_APELLIDOS: ${BOOTSTRAP_ADMIN_APELLIDOS:-Inicial}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       SMS_ENABLED: ${SMS_ENABLED:-false}
-      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-https://smsgatewaybe.vercel.app/sendSMS}
+      SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-https://sms-gateway-be.vercel.app/sendSMS}
       SMS_GATEWAY_USERNAME: ${SMS_GATEWAY_USERNAME:-}
       SMS_GATEWAY_PASSWORD: ${SMS_GATEWAY_PASSWORD:-}
     ports:
