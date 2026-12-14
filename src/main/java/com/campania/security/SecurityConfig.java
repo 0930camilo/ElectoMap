@@ -61,6 +61,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/auth/login", "/api/auth/solicitar-recuperacion",
 								"/api/auth/restablecer-contrasena", "/api-docs/**", "/swagger-ui/**",
 								"/swagger-ui.html").permitAll()
+						.requestMatchers("/actuator/metrics", "/actuator/metrics/**").hasRole("ADMIN")
 						.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
 						.requestMatchers("/api/sms/vinculacion/validar").permitAll()
 						.anyRequest().authenticated())

@@ -14,7 +14,7 @@ Hibernate mantiene el esquema con `spring.jpa.hibernate.ddl-auto=update`; Flyway
 
 1. Copia `.env.example` a `.env` y reemplaza `JWT_SECRET` y `BOOTSTRAP_ADMIN_PASSWORD` por valores propios seguros. El administrador inicial se crea solo si `BOOTSTRAP_ADMIN_ENABLED=true`.
 2. Ejecuta `docker compose up --build`.
-3. La API queda disponible en `http://localhost:8080`; MySQL usa la base `sigiv`, usuario `appuser`, contraseña `DB_PASSWORD` y volumen persistente. El estado de la base puede consultarse en `http://localhost:8080/actuator/health`.
+3. La API queda disponible en `http://localhost:8080`; MySQL usa la base `sigiv`, usuario `appuser`, contraseña `DB_PASSWORD` y volumen persistente. El estado de la base puede consultarse en `http://localhost:8080/actuator/health`. Las métricas se consultan en `/actuator/metrics` y requieren autenticación con una cuenta ADMIN; por ejemplo, `/actuator/metrics/http.server.requests`. Son acumulados del proceso activo, no un historial persistente ni una medición directa de CPU/costo de Vercel.
 
 ## Ejecución local
 
