@@ -16,6 +16,7 @@ import com.campania.repository.UsuarioRepository;
 import com.campania.repository.AuditoriaRepository;
 import com.campania.repository.HistorialAsignacionRepository;
 import com.campania.repository.VotanteRepository;
+import com.campania.service.SmsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -34,6 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -63,6 +66,9 @@ class LiderIntegrationTests {
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
+
+	@MockitoBean
+	private SmsService smsService;
 
 	private Long cabeceraId;
 
@@ -115,6 +121,20 @@ class LiderIntegrationTests {
 				.andExpect(jsonPath("$.data.username").value("ana.lider"))
 				.andExpect(jsonPath("$.data.cabeceraNombre").value("Centro"))
 				.andExpect(jsonPath("$.data.password").doesNotExist());
+
+		Long administradorId = usuarioRepository.findByUsername("test-admin").orElseThrow().getId();
+		verify(smsService).enviarMensaje(
+				org.mockito.ArgumentMatchers.eq(administradorId),
+				org.mockito.ArgumentMatchers.eq("3001234567"),
+				org.mockito.ArgumentMatchers.contains("Usuario: ana.lider"));
+		verify(smsService).enviarMensaje(
+				org.mockito.ArgumentMatchers.eq(administradorId),
+				org.mockito.ArgumentMatchers.eq("3001234567"),
+				org.mockito.ArgumentMatchers.contains("Clave: ClaveSegura123!"));
+		verify(smsService).enviarMensaje(
+				org.mockito.ArgumentMatchers.eq(administradorId),
+				org.mockito.ArgumentMatchers.eq("3001234567"),
+				org.mockito.ArgumentMatchers.contains("Equipo de Admin Prueba"));
 	}
 
 	@Test

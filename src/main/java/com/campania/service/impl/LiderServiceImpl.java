@@ -21,6 +21,8 @@ import com.campania.repository.UsuarioRepository;
 import com.campania.repository.VotanteRepository;
 import com.campania.service.LiderService;
 import com.campania.service.AuditoriaService;
+import com.campania.service.LiderRegistradoEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -42,6 +44,7 @@ public class LiderServiceImpl implements LiderService {
 	private final VotanteRepository votanteRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final AuditoriaService auditoriaService;
+	private final ApplicationEventPublisher eventPublisher;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -117,6 +120,15 @@ public class LiderServiceImpl implements LiderService {
 		Lider guardado = liderRepository.save(lider);
 		auditoriaService.registrar(AccionAuditoria.CREAR, "LIDER", guardado.getId(),
 				"Se creó el líder " + guardado.getNombres() + " " + guardado.getApellidos() + ".");
+		if (guardado.getTelefono() != null && !guardado.getTelefono().isBlank()) {
+			eventPublisher.publishEvent(new LiderRegistradoEvent(
+					guardado.getTelefono(),
+					guardado.getNombres() + " " + guardado.getApellidos(),
+					cabecera.getUsuario().getNombres() + " " + cabecera.getUsuario().getApellidos(),
+					usuario.getUsername(),
+					request.password(),
+					guardado.getAdministradorId()));
+		}
 		return aResponse(guardado);
 	}
 
