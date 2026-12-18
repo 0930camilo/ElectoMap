@@ -4,6 +4,7 @@ import com.campania.dto.ApiResponse;
 import com.campania.security.LoginAttemptHeaders;
 import com.campania.security.LoginBlockedException;
 import com.campania.security.LoginFailedException;
+import com.campania.security.InactiveAccountException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -58,6 +59,12 @@ public class GlobalExceptionHandler {
 				.header(LoginAttemptHeaders.REMAINING, Integer.toString(exception.getRemainingAttempts()))
 				.body(new ApiResponse<>(false, "Credenciales inválidas.",
 						new LoginAttemptInfo(exception.getRemainingAttempts())));
+	}
+
+	@ExceptionHandler(InactiveAccountException.class)
+	public ResponseEntity<ApiResponse<Void>> handleInactiveAccount(InactiveAccountException exception) {
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+				.body(ApiResponse.error(exception.getMessage()));
 	}
 
 	@ExceptionHandler(LoginBlockedException.class)

@@ -7,6 +7,7 @@ import com.campania.entity.Usuario;
 import com.campania.repository.UsuarioRepository;
 import com.campania.security.JwtService;
 import com.campania.security.LoginFailedException;
+import com.campania.security.InactiveAccountException;
 import com.campania.security.UsuarioPrincipal;
 import com.campania.service.AuthService;
 import com.campania.service.AuditoriaService;
@@ -18,6 +19,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -44,10 +46,17 @@ public class AuthServiceImpl implements AuthService {
 		try {
 			authentication = authenticationManager.authenticate(
 					UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
-		} catch (BadCredentialsException | DisabledException | LockedException
+		} catch (DisabledException exception) {
+			throw new InactiveAccountException(exception.getMessage());
+		} catch (BadCredentialsException | LockedException
 				 | AccountExpiredException | CredentialsExpiredException exception) {
 			int remainingAttempts = loginAttemptService.recordFailure(request.username(), clientIp);
 			throw new LoginFailedException(remainingAttempts);
+		} catch (InternalAuthenticationServiceException exception) {
+			if (exception.getCause() instanceof DisabledException disabledException) {
+				throw new InactiveAccountException(disabledException.getMessage());
+			}
+			throw exception;
 		} catch (AuthenticationException exception) {
 			throw exception;
 		}

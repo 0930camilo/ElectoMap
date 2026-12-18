@@ -1,7 +1,11 @@
 package com.campania;
 
 import com.campania.entity.EstadoUsuario;
+import com.campania.entity.EstadoLider;
+import com.campania.entity.EstadoCabecera;
 import com.campania.entity.FraseLider;
+import com.campania.entity.Cabecera;
+import com.campania.entity.Lider;
 import com.campania.entity.LoginAttempt;
 import com.campania.entity.Rol;
 import com.campania.entity.Usuario;
@@ -12,6 +16,8 @@ import com.campania.repository.AuditoriaRepository;
 import com.campania.repository.FraseLiderRepository;
 import com.campania.repository.LoginAttemptRepository;
 import com.campania.repository.PasswordRecoveryTokenRepository;
+import com.campania.repository.CabeceraRepository;
+import com.campania.repository.LiderRepository;
 import com.campania.service.PasswordRecoveryEmailService;
 import com.campania.exception.PasswordRecoveryEmailException;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,6 +66,12 @@ class AuthIntegrationTests {
 	@Autowired
 	private PasswordRecoveryTokenRepository passwordRecoveryTokenRepository;
 
+	@Autowired
+	private CabeceraRepository cabeceraRepository;
+
+	@Autowired
+	private LiderRepository liderRepository;
+
 	@MockitoBean
 	private PasswordRecoveryEmailService passwordRecoveryEmailService;
 
@@ -69,6 +81,8 @@ class AuthIntegrationTests {
 		loginAttemptRepository.deleteAll();
 		passwordRecoveryTokenRepository.deleteAll();
 		fraseLiderRepository.deleteAll();
+		liderRepository.deleteAll();
+		cabeceraRepository.deleteAll();
 		usuarioRepository.deleteAll();
 		loginAttemptRepository.saveAndFlush(
 				new LoginAttempt(LoginAttemptLockInitializer.LOCK_KEY, java.time.Instant.now()));
@@ -217,6 +231,106 @@ class AuthIntegrationTests {
 				.andExpect(jsonPath("$.data.user.rol").value("ADMIN"))
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
 						.string("X-Login-Attempts-Remaining", "5"));
+	}
+
+	@Test
+	void administradorInactivoNoPuedeIniciarSesionConMensajePersonalizado() throws Exception {
+		Usuario administrador = usuarioRepository.findByUsername("admin-test").orElseThrow();
+		administrador.setEstado(EstadoUsuario.INACTIVO);
+		usuarioRepository.saveAndFlush(administrador);
+
+		mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"admin-test","password":"ClaveSegura123!"}
+								"""))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.message").value("La cuenta de administrador está inactiva."));
+	}
+
+	@Test
+	void liderInactivoNoPuedeIniciarSesionConMensajePersonalizado() throws Exception {
+		Usuario administrador = usuarioRepository.findByUsername("admin-test").orElseThrow();
+
+		Cabecera cabecera = new Cabecera();
+		cabecera.setNombre("Cabecera de prueba");
+		cabecera.setZona("Norte");
+		cabecera.setEstado(EstadoCabecera.ACTIVA);
+		cabecera.setUsuario(administrador);
+		cabecera = cabeceraRepository.saveAndFlush(cabecera);
+
+		Usuario usuarioLider = new Usuario();
+		usuarioLider.setNombres("Lider");
+		usuarioLider.setApellidos("Prueba");
+		usuarioLider.setUsername("lider-inactivo");
+		usuarioLider.setPasswordHash(passwordEncoder.encode("ClaveSegura123!"));
+		usuarioLider.setRol(Rol.LIDER);
+		usuarioLider.setEstado(EstadoUsuario.ACTIVO);
+		usuarioLider = usuarioRepository.saveAndFlush(usuarioLider);
+
+		Lider lider = new Lider();
+		lider.setUsuario(usuarioLider);
+		lider.setCabecera(cabecera);
+		lider.setAdministradorId(administrador.getId());
+		lider.setNombres("Lider");
+		lider.setApellidos("Prueba");
+		lider.setDocumento("LD-" + System.nanoTime());
+		lider.setEstado(EstadoLider.INACTIVO);
+		liderRepository.saveAndFlush(lider);
+
+		mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"lider-inactivo","password":"ClaveSegura123!"}
+								"""))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.message").value("La cuenta de líder está inactiva."));
+	}
+
+	@Test
+	void liderNoPuedeIniciarSesionSiSuAdministradorEstaInactivo() throws Exception {
+		Usuario administrador = usuarioRepository.findByUsername("admin-test").orElseThrow();
+
+		Cabecera cabecera = new Cabecera();
+		cabecera.setNombre("Cabecera de prueba");
+		cabecera.setZona("Norte");
+		cabecera.setEstado(EstadoCabecera.ACTIVA);
+		cabecera.setUsuario(administrador);
+		cabecera = cabeceraRepository.saveAndFlush(cabecera);
+
+		Usuario usuarioLider = new Usuario();
+		usuarioLider.setNombres("Lider");
+		usuarioLider.setApellidos("Prueba");
+		usuarioLider.setUsername("lider-admin-inactivo");
+		usuarioLider.setPasswordHash(passwordEncoder.encode("ClaveSegura123!"));
+		usuarioLider.setRol(Rol.LIDER);
+		usuarioLider.setEstado(EstadoUsuario.ACTIVO);
+		usuarioLider = usuarioRepository.saveAndFlush(usuarioLider);
+
+		Lider lider = new Lider();
+		lider.setUsuario(usuarioLider);
+		lider.setCabecera(cabecera);
+		lider.setAdministradorId(administrador.getId());
+		lider.setNombres("Lider");
+		lider.setApellidos("Prueba");
+		lider.setDocumento("LD-" + System.nanoTime());
+		lider.setEstado(EstadoLider.ACTIVO);
+		liderRepository.saveAndFlush(lider);
+
+		administrador.setEstado(EstadoUsuario.INACTIVO);
+		usuarioRepository.saveAndFlush(administrador);
+
+		mockMvc.perform(post("/api/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"username":"lider-admin-inactivo","password":"ClaveSegura123!"}
+								"""))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.message")
+						.value("El administrador asociado a este líder está inactivo."));
 	}
 
 	@Test
